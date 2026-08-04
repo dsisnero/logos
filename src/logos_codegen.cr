@@ -79,7 +79,7 @@ module Logos::Codegen
       io << "  MATCH_IDS = #{static_array(match_ids, "_i32")}\n"
       io << "  START_STATE = #{start}\n  BYTE_CLASS_COUNT = #{class_count}\n\n"
       io << "  def self.match(input : ::Bytes, start_index : Int32) : ::Logos::GeneratedMatch\n"
-      io << "    state = START_STATE\n    end_pos = -1\n    pattern_ids = [] of ::Regex::Automata::PatternID\n    index = start_index\n"
+      io << "    state = START_STATE\n    end_pos = -1\n    pattern_ids = Array(::Regex::Automata::PatternID).new(2)\n    index = start_index\n"
       io << "    while index < input.size\n      next_state = TRANSITIONS[state * BYTE_CLASS_COUNT + BYTE_CLASSES[input[index]]]\n"
       io << "      break if next_state == 0 || (state != START_STATE && next_state == START_STATE)\n      state = next_state\n"
       io << "      eoi_state = EOI_TRANSITIONS[state]\n      match_start = MATCH_OFFSETS[eoi_state]\n      match_finish = MATCH_OFFSETS[eoi_state + 1]\n"
