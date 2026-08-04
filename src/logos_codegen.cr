@@ -54,6 +54,7 @@ module Logos::Codegen
     transition_table = dfa.tt || raise "DFA has no transition table"
     start = transition_table.to_index(dfa.start_anchored)
     class_count = dfa.byte_classes
+    state_suffix = dfa.size <= UInt8::MAX.to_i ? "_u8" : "_i32"
     transitions = [] of Int32
     eoi = [] of Int32
     match_offsets = [0]
@@ -73,16 +74,16 @@ module Logos::Codegen
     String.build do |io|
       io << "module Logos::GeneratedMatchers::#{module_name}\n"
       io << "  BYTE_CLASSES = #{static_array((0...256).map { |byte| dfa.byte_classifier[byte] }, "_u8")}\n"
-      io << "  TRANSITIONS = #{static_array(transitions, "_i32")}\n"
-      io << "  EOI_TRANSITIONS = #{static_array(eoi, "_i32")}\n"
+      io << "  TRANSITIONS = #{static_array(transitions, state_suffix)}\n"
+      io << "  EOI_TRANSITIONS = #{static_array(eoi, state_suffix)}\n"
       io << "  MATCH_OFFSETS = #{static_array(match_offsets, "_i32")}\n"
       io << "  MATCH_IDS = #{static_array(match_ids, "_i32")}\n"
-      io << "  START_STATE = #{start}\n  BYTE_CLASS_COUNT = #{class_count}\n\n"
+      io << "  START_STATE = #{start}#{state_suffix}\n  BYTE_CLASS_COUNT = #{class_count}\n\n"
       io << "  def self.match(input : ::Bytes, start_index : Int32) : ::Logos::GeneratedMatch\n"
       io << "    state = START_STATE\n    end_pos = -1\n    pattern_ids = [] of ::Regex::Automata::PatternID\n    index = start_index\n"
-      io << "    while index < input.size\n      next_state = TRANSITIONS[state * BYTE_CLASS_COUNT + BYTE_CLASSES[input[index]]]\n"
+      io << "    while index < input.size\n      next_state = TRANSITIONS[state.to_i * BYTE_CLASS_COUNT + BYTE_CLASSES[input[index]]]\n"
       io << "      break if next_state == 0 || (state != START_STATE && next_state == START_STATE)\n      state = next_state\n"
-      io << "      eoi_state = EOI_TRANSITIONS[state]\n      match_start = MATCH_OFFSETS[eoi_state]\n      match_finish = MATCH_OFFSETS[eoi_state + 1]\n"
+      io << "      eoi_state = EOI_TRANSITIONS[state.to_i].to_i\n      match_start = MATCH_OFFSETS[eoi_state]\n      match_finish = MATCH_OFFSETS[eoi_state + 1]\n"
       io << "      if match_start < match_finish\n        end_pos = index - start_index + 1\n        pattern_ids.clear\n        while match_start < match_finish\n          pattern_ids << ::Regex::Automata::PatternID.new(MATCH_IDS[match_start])\n          match_start += 1\n        end\n      end\n      index += 1\n    end\n"
       io << "    end_pos < 0 ? nil : {end_pos, pattern_ids}\n  end\nend\n"
       io << "Logos.register_generated_matcher(#{name.inspect}, ->(input : ::Bytes, start_index : Int32) { Logos::GeneratedMatchers::#{module_name}.match(input, start_index) })"
