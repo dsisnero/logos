@@ -700,7 +700,7 @@ module Logos
               {{ !item[:priority].nil? }},
             {% end %}
           ]
-          pattern_prefix_dfas = [] of ::Regex::Automata::DFA::DFA
+          pattern_prefix_dfas = nil
           match = generated_matcher.not_nil!.call(
             {% if utf8_flag %}
               __lexer.source_bytes,
@@ -926,7 +926,12 @@ module Logos
             {% if utf8_flag %}
               # String mode - consume the invalid span up to the next token start
               if __lexer.remainder.length > 0
-                __lexer.bump(self.invalid_span_length(pattern_prefix_dfas, __lexer.remainder))
+                invalid_length = if prefix_dfas = pattern_prefix_dfas
+                                   self.invalid_span_length(prefix_dfas, __lexer.remainder)
+                                 else
+                                   __lexer.remainder.find_boundary(1)
+                                 end
+                __lexer.bump(invalid_length)
                 # Create error value based on error_type
                 {% if error_callback %}
                   {% if error_callback.args.size == 1 %}
