@@ -45,6 +45,23 @@ module Logos::Codegen
     end
   end
 
+  private def self.byte_cases(bytes : Array(Int32)) : String
+    pieces = [] of String
+    start = bytes[0]
+    previous = start
+    bytes[1..].each do |byte|
+      if byte == previous + 1
+        previous = byte
+      else
+        pieces << (start == previous ? "#{start}_u8" : "#{start}_u8..#{previous}_u8")
+        start = byte
+        previous = byte
+      end
+    end
+    pieces << (start == previous ? "#{start}_u8" : "#{start}_u8..#{previous}_u8")
+    pieces.join(", ")
+  end
+
   # Emit a source-level matcher using compact table lookups. The DFA is built
   # and byte-class reduced by this program; the consuming application merely
   # indexes generated constants.
@@ -53,18 +70,19 @@ module Logos::Codegen
     module_name = "Generated_#{name.gsub(/[^A-Za-z0-9_]/, "_")}"
     transition_table = dfa.tt || raise "DFA has no transition table"
     start = transition_table.to_index(dfa.start_anchored)
-    class_count = dfa.byte_classes
-    transitions = [] of Int32
+    state_transitions = [] of Hash(Int32, Array(Int32))
     eoi = [] of Int32
     match_offsets = [0]
     match_ids = [] of Int32
     dfa.size.times do |state_index|
       state_id = transition_table.to_state_id(state_index)
       state = dfa[state_id]
-      class_count.times do |klass|
-        byte = dfa.byte_classifier.representative(klass)
-        transitions << transition_table.to_index(dfa.next_state(state_id, byte))
+      transitions = Hash(Int32, Array(Int32)).new { |hash, target| hash[target] = [] of Int32 }
+      256.times do |byte|
+        target = transition_table.to_index(dfa.next_state(state_id, byte.to_u8))
+        transitions[target] << byte
       end
+      state_transitions << transitions
       eoi << transition_table.to_index(dfa.next_eoi_state(state_id))
       state.match.each { |pattern_id| match_ids << pattern_id.to_i }
       match_offsets << match_ids.size
@@ -72,15 +90,22 @@ module Logos::Codegen
 
     String.build do |io|
       io << "module Logos::GeneratedMatchers::#{module_name}\n"
-      io << "  BYTE_CLASSES = #{static_array((0...256).map { |byte| dfa.byte_classifier[byte] }, "_u8")}\n"
-      io << "  TRANSITIONS = #{static_array(transitions, "_i32")}\n"
       io << "  EOI_TRANSITIONS = #{static_array(eoi, "_i32")}\n"
       io << "  MATCH_OFFSETS = #{static_array(match_offsets, "_i32")}\n"
       io << "  MATCH_IDS = #{static_array(match_ids, "_i32")}\n"
-      io << "  START_STATE = #{start}\n  BYTE_CLASS_COUNT = #{class_count}\n\n"
+      io << "  START_STATE = #{start}\n\n"
+      io << "  private def self.next_state(state : Int32, byte : UInt8) : Int32\n    case state\n"
+      state_transitions.each_with_index do |transitions, state_index|
+        io << "    when #{state_index}\n      case byte\n"
+        transitions.each do |target, bytes|
+          io << "      when #{byte_cases(bytes)} then #{target}\n"
+        end
+        io << "      else 0\n      end\n"
+      end
+      io << "    else 0\n    end\n  end\n\n"
       io << "  def self.match(input : ::Bytes, start_index : Int32) : ::Logos::GeneratedMatch\n"
       io << "    state = START_STATE\n    end_pos = -1\n    pattern_ids = [] of ::Regex::Automata::PatternID\n    index = start_index\n"
-      io << "    while index < input.size\n      next_state = TRANSITIONS[state * BYTE_CLASS_COUNT + BYTE_CLASSES[input[index]]]\n"
+      io << "    while index < input.size\n      next_state = self.next_state(state, input[index])\n"
       io << "      break if next_state == 0 || (state != START_STATE && next_state == START_STATE)\n      state = next_state\n"
       io << "      eoi_state = EOI_TRANSITIONS[state]\n      match_start = MATCH_OFFSETS[eoi_state]\n      match_finish = MATCH_OFFSETS[eoi_state + 1]\n"
       io << "      if match_start < match_finish\n        end_pos = index - start_index + 1\n        pattern_ids.clear\n        while match_start < match_finish\n          pattern_ids << ::Regex::Automata::PatternID.new(MATCH_IDS[match_start])\n          match_start += 1\n        end\n      end\n      index += 1\n    end\n"
