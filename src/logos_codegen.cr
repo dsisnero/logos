@@ -53,7 +53,6 @@ module Logos::Codegen
     module_name = "Generated_#{name.gsub(/[^A-Za-z0-9_]/, "_")}"
     transition_table = dfa.tt || raise "DFA has no transition table"
     start = transition_table.to_index(dfa.start_anchored)
-    class_count = dfa.byte_classes
     transitions = [] of Int32
     eoi = [] of Int32
     match_offsets = [0]
@@ -61,9 +60,8 @@ module Logos::Codegen
     dfa.size.times do |state_index|
       state_id = transition_table.to_state_id(state_index)
       state = dfa[state_id]
-      class_count.times do |klass|
-        byte = dfa.byte_classifier.representative(klass)
-        transitions << transition_table.to_index(dfa.next_state(state_id, byte))
+      256.times do |byte|
+        transitions << transition_table.to_index(dfa.next_state(state_id, byte.to_u8))
       end
       eoi << transition_table.to_index(dfa.next_eoi_state(state_id))
       state.match.each { |pattern_id| match_ids << pattern_id.to_i }
@@ -72,15 +70,14 @@ module Logos::Codegen
 
     String.build do |io|
       io << "module Logos::GeneratedMatchers::#{module_name}\n"
-      io << "  BYTE_CLASSES = #{static_array((0...256).map { |byte| dfa.byte_classifier[byte] }, "_u8")}\n"
       io << "  TRANSITIONS = #{static_array(transitions, "_i32")}\n"
       io << "  EOI_TRANSITIONS = #{static_array(eoi, "_i32")}\n"
       io << "  MATCH_OFFSETS = #{static_array(match_offsets, "_i32")}\n"
       io << "  MATCH_IDS = #{static_array(match_ids, "_i32")}\n"
-      io << "  START_STATE = #{start}\n  BYTE_CLASS_COUNT = #{class_count}\n\n"
+      io << "  START_STATE = #{start}\n  BYTE_WIDTH = 256\n\n"
       io << "  def self.match(input : ::Bytes, start_index : Int32) : ::Logos::GeneratedMatch\n"
       io << "    state = START_STATE\n    end_pos = -1\n    pattern_ids = [] of ::Regex::Automata::PatternID\n    index = start_index\n"
-      io << "    while index < input.size\n      next_state = TRANSITIONS[state * BYTE_CLASS_COUNT + BYTE_CLASSES[input[index]]]\n"
+      io << "    while index < input.size\n      next_state = TRANSITIONS[state * BYTE_WIDTH + input[index]]\n"
       io << "      break if next_state == 0 || (state != START_STATE && next_state == START_STATE)\n      state = next_state\n"
       io << "      eoi_state = EOI_TRANSITIONS[state]\n      match_start = MATCH_OFFSETS[eoi_state]\n      match_finish = MATCH_OFFSETS[eoi_state + 1]\n"
       io << "      if match_start < match_finish\n        end_pos = index - start_index + 1\n        pattern_ids.clear\n        while match_start < match_finish\n          pattern_ids << ::Regex::Automata::PatternID.new(MATCH_IDS[match_start])\n          match_start += 1\n        end\n      end\n      index += 1\n    end\n"
