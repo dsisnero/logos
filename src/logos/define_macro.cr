@@ -451,6 +451,9 @@ module Logos
       )?)
       @@debug_enabled = !ENV["LOGOS_DEBUG"]?.nil?
       @@debug_priority_enabled = !ENV["LOGOS_DEBUG_PRIORITY"]?.nil?
+      # Generated matchers are registered before this enum is defined. Cache
+      # the Proc once instead of hashing the token name on every token.
+      @@generated_matcher = ::Logos.generated_matcher?("{{ name }}")
 
       # DFA compilation method
       private def self.compile_dfa : NamedTuple(
@@ -676,7 +679,7 @@ module Logos
       end
 
       def self.lex(__lexer : ::Logos::Lexer(self, {{ source_type }}, {{ extras_type }}, {{ error_type }})) : ::Logos::Result(self, {{ error_type }})?
-        generated_matcher = ::Logos.generated_matcher?("{{ name }}")
+        generated_matcher = @@generated_matcher
         if generated_matcher
           pattern_prefix_dfas = [] of ::Regex::Automata::DFA::DFA
           match = generated_matcher.not_nil!.call(
