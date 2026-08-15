@@ -27,6 +27,20 @@ module Logos::Spec::GeneratedMatcher
   Logos.define InvalidUtf8OffsetToken do
     regex ".", :Character
   end
+
+  Logos.register_generated_matcher(
+    "TwoPatternToken",
+    ->(input : Bytes, offset : Int32) : Logos::GeneratedMatch do
+      if offset < input.size && input[offset] == 'a'.ord.to_u8
+        {1, {::Regex::Automata::DFA::PatternID.new(0), ::Regex::Automata::DFA::PatternID.new(1)}}
+      end
+    end
+  )
+
+  Logos.define TwoPatternToken do
+    token "a", :Literal, priority: 2
+    regex "[a]", :Character, priority: 1
+  end
 end
 
 describe "generated matchers" do
@@ -42,5 +56,12 @@ describe "generated matchers" do
     lexer = Logos::Spec::GeneratedMatcher::InvalidUtf8OffsetToken.lexer("é")
 
     expect_raises(Exception, "Invalid Lexer bump") { lexer.next }
+  end
+
+  it "selects the highest-priority ID from a two-pattern generated match" do
+    lexer = Logos::Spec::GeneratedMatcher::TwoPatternToken.lexer("a")
+
+    lexer.next.as(Logos::Result(Logos::Spec::GeneratedMatcher::TwoPatternToken, Nil)).unwrap.should eq(Logos::Spec::GeneratedMatcher::TwoPatternToken::Literal)
+    lexer.next.should eq(Iterator::Stop::INSTANCE)
   end
 end
