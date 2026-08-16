@@ -676,6 +676,18 @@ module Logos
       end
 
       def self.lex(__lexer : ::Logos::Lexer(self, {{ source_type }}, {{ extras_type }}, {{ error_type }})) : ::Logos::Result(self, {{ error_type }})?
+        {% if flag?(:precompiled) %}
+        generated_matcher = true
+        pattern_prefix_dfas = [] of ::Regex::Automata::DFA::DFA
+        match = ::Logos::GeneratedMatchers::Generated_{{ name }}.match(
+          {% if utf8_flag %}
+            __lexer.source_bytes,
+          {% else %}
+            __lexer.source,
+          {% end %}
+          __lexer.offset
+        )
+        {% else %}
         generated_matcher = ::Logos.generated_matcher?("{{ name }}")
         if generated_matcher
           pattern_prefix_dfas = [] of ::Regex::Automata::DFA::DFA
@@ -698,6 +710,7 @@ module Logos
           pattern_priority_explicit = compiled[:pattern_priority_explicit]
           match = self.find_exact_match_at_start(dfa, pattern_dfas, __lexer.remainder)
         end
+        {% end %}
 
         # DEBUG
         if @@debug_enabled
