@@ -77,6 +77,12 @@ require "../spec_helper"
           raise "lost earlier acceptance at EOF" unless resolved.call((prefix + "qq").to_slice, 0) == short
           raise "lost later acceptance at EOF" unless resolved.call((prefix + "qqr").to_slice, 0) == long
           raise "lost unmatched prefix" unless resolved.call("é".to_slice, 0) == Logos::GeneratedMiss.new(2)
+          line_end = {1, Regex::Automata::PatternID.new(0)}
+          raise "empty input accepted" unless resolved.call(Bytes.empty, 0).nil?
+          raise "accepted at the EOF cursor" unless resolved.call("a".to_slice, 1).nil?
+          raise "lost anchored match at EOF" unless resolved.call("!a".to_slice, 1) == line_end
+          raise "treated final dead byte as EOF" unless resolved.call("!a!".to_slice, 1) == Logos::GeneratedMiss.new(1)
+          raise "wrong partial UTF-8 span at offset" unless resolved.call("!é".to_slice, 1) == Logos::GeneratedMiss.new(2)
           256.times do |byte|
             ["a", "é", "a\n", "éx"].each do |prefix|
               input = (prefix + String.new(Bytes[byte.to_u8])).to_slice

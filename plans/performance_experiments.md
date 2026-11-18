@@ -333,11 +333,34 @@ Two additional allocation candidates emerged from the review:
   input after the suffix fix. Compare lexer-owned cache reuse on single and
   overlapping rules, accounting for clone, morph and reentrant callbacks.
 
+## Phase 15. Resolved scanner EOF handling
+
+Baseline `bca396e`, same-machine Crystal 1.22.3 release builds. The candidate
+moved the EOF transition after the resolved scanner's byte loop and retained
+checked input reads and delayed acceptance. Both builds passed the release
+contract against vendored Logos v0.16.1 (`c7d40fa`). The focused differential
+spec covered all byte values plus exact EOF, failed prefix and offset cases.
+
+| Workload | Path | Baseline wall s, mean ± SD | Candidate wall s, mean ± SD | Median paired wall change | Candidate wall wins | Median paired CPU change |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Default | Public lexer | 1.328 ± 0.356 | 1.294 ± 0.301 | −4.5% | 7/12 | −1.0% |
+| Default | Scanner | 1.026 ± 0.250 | 1.014 ± 0.204 | −1.9% | 7/12 | −0.2% |
+| 256-byte identifier | Public lexer | 0.986 ± 0.088 | 1.105 ± 0.075 | +14.3% | 2/12 | +14.2% |
+| 256-byte identifier | Scanner | 1.072 ± 0.120 | 1.253 ± 0.139 | +17.7% | 1/12 | +17.4% |
+
+For each build run `make benchmark-release` and save both executables.
+Compare each before/after executable pair with
+`python3 benchmarks/compare_pairs.py BEFORE AFTER --rounds 6000 --pairs 12`.
+For long identifiers set `LOGOS_BENCH_IDENTIFIER_BYTES=256` and use 500
+rounds. Each comparison warms both binaries twice and alternates their order.
+Reject the candidate. The default workload showed little CPU difference
+and both long-input paths took more CPU in all twelve pairs.
+
 ## Queue
 
-1. **Resolved scanner EOF handling.** Test moving the EOF transition out
-   of the per-byte loop. Compare default and long-identifier workloads
-   and verify acceptance at EOF, failed prefixes, and nonzero offsets.
+1. **Runtime and generated error recovery**, then **runtime PikeVM scratch
+   reuse**. Follow the ordered allocation experiments in the runtime review
+   above and the phase acceptance criteria in [the parity plan](parity.md).
 2. **Generated direct leaf dispatch (candidate after measurement):** extend the manifest
    with variants, skip flags, priorities, and callback eligibility; generate a
    matcher that returns the token/skip action directly, bypassing pattern-ID
