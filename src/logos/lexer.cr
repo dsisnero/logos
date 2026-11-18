@@ -108,6 +108,11 @@ module Logos
       @source.slice_unchecked(@token_end...@source.length)
     end
 
+    # Borrow the remaining input for byte-oriented matching.
+    def remainder_bytes : Bytes
+      @source_bytes[@token_end..]
+    end
+
     # Byte offset where the next token match begins. Generated matchers use
     # this with `source.to_slice` to avoid allocating the remaining input.
     def offset : Int32

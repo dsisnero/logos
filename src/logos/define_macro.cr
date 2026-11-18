@@ -214,15 +214,6 @@ module Logos
         end
       {% end %}
 
-      private def self.prefix_matches_exactly?(vm : ::Regex::Automata::NFA::PikeVM, input : ::String, end_pos : Int32) : Bool
-        return false if end_pos <= 0 || end_pos > input.bytesize
-
-        search = ::Regex::Automata::Input.new(input).span(0...end_pos)
-          .anchored(::Regex::Automata::Anchored::Yes)
-        cache = vm.create_cache
-        vm.find(cache, search).try { |match| match.start == 0 && match.end == end_pos } || false
-      end
-
       private def self.prefix_matches_exactly?(vm : ::Regex::Automata::NFA::PikeVM, slice : ::Bytes, end_pos : Int32) : Bool
         return false if end_pos <= 0 || end_pos > slice.size
 
@@ -230,36 +221,6 @@ module Logos
           .anchored(::Regex::Automata::Anchored::Yes)
         cache = vm.create_cache
         vm.find(cache, input).try { |match| match.start == 0 && match.end == end_pos } || false
-      end
-
-      private def self.find_exact_match_at_start(dfa : ::Regex::Automata::DFA::DFA, pattern_dfas : Array(::Regex::Automata::NFA::PikeVM), input : ::String) : Tuple(Int32, Array(::Regex::Automata::PatternID))?
-        match = dfa.find_longest_match_at_start(input)
-        return nil unless match
-
-        end_pos, pattern_ids = match
-        return nil if end_pos <= 0
-
-        # Use DFA-reported pattern IDs as a filter: only verify those patterns
-        # with PikeVM. This is much faster than checking ALL patterns when the
-        # DFA narrows down to just 1-2 candidates.
-        if pattern_ids.empty?
-          nil
-        elsif pattern_ids.size == 1
-          pid = pattern_ids.first
-          vm = pattern_dfas[pid.to_i]
-          if self.prefix_matches_exactly?(vm, input, end_pos)
-            {end_pos, [pid]}
-          end
-        else
-          exact_pattern_ids = [] of ::Regex::Automata::PatternID
-          pattern_ids.each do |pid|
-            vm = pattern_dfas[pid.to_i]
-            if self.prefix_matches_exactly?(vm, input, end_pos)
-              exact_pattern_ids << pid
-            end
-          end
-          exact_pattern_ids.empty? ? nil : {end_pos, exact_pattern_ids}
-        end
       end
 
       private def self.find_exact_match_at_start(dfa : ::Regex::Automata::DFA::DFA, pattern_dfas : Array(::Regex::Automata::NFA::PikeVM), input : ::Bytes) : Tuple(Int32, Array(::Regex::Automata::PatternID))?
@@ -549,7 +510,7 @@ module Logos
           pattern_is_skip = compiled[:pattern_is_skip]
           pattern_priority = compiled[:pattern_priority]
           pattern_priority_explicit = compiled[:pattern_priority_explicit]
-          match = self.find_exact_match_at_start(dfa, pattern_dfas, __lexer.remainder)
+          match = self.find_exact_match_at_start(dfa, pattern_dfas, __lexer.remainder_bytes)
         end
 
         # DEBUG

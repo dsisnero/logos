@@ -1,6 +1,6 @@
 # Performance experiment ledger
 
-This file is the source of truth for generated-lexer performance work. Each
+This file records runtime and generated-lexer performance work. Each
 experiment is made on its own branch from a committed baseline. A result is
 kept only after focused correctness checks and a same-machine release
 comparison. A winning branch is merged into `main`; this ledger records the
@@ -286,6 +286,52 @@ No active experiment. The next experiment must start from the documented baselin
 | Per-state generated transition tables | `codex/perf-generated-state-dispatch` | `14a9078427dfc38d8b98849af24ffc16ebc3f6cb` | Initial 500-round run: 503.9 ms ± 53.5 ms vs 580.1 ms ± 61.8 ms (15.1% faster); required 2,000-round confirmation: 2.873 s ± 0.464 s vs 2.827 s ± 0.447 s (1.6% slower). Focused generated-matcher, diagnostics, and edge-case specs passed (26 examples). | Rejected as runtime-flat after the longer confirmation; branch intentionally not merged. |
 | Cache generated matcher registry lookup | `codex/perf-cache-generated-matcher` | `651c5019ba8a72bd3be44585827255951d54719d` | Initial 500-round run: 350.6 ms ± 42.8 ms vs 521.1 ms ± 72.4 ms (48.6% faster); required 2,000-round confirmation: 1.441 s ± 0.324 s vs 1.431 s ± 0.256 s (0.7% slower). Focused generated-matcher, diagnostics, and edge-case specs passed (26 examples). | Rejected as runtime-flat after the longer confirmation; branch intentionally not merged. |
 | Direct static call to precompiled matcher | `codex/perf-static-precompiled-call` | `df406c1fe6a64748dc9f97a72469f556226ccffc` | `LOGOS_BENCH_ROUNDS=2,000`, 5 runs: 1.514 s ± 0.055 s vs 1.531 s ± 0.227 s baseline (1.1% nominal). Focused generated-matcher, diagnostics, and edge-case specs passed (26 examples). | Rejected as runtime-flat; branch intentionally not merged. |
+
+## Runtime allocation review
+
+Both declaration macros passed `Lexer#remainder` to the runtime DFA for
+every match, including skips. On String input, `String#slice_unchecked`
+constructs a String from the remaining bytes. With fixed-width tokens the
+sum of the copied suffix lengths grows quadratically. Binary input already
+uses a slice. The accepted change passes a checked view of the cached
+source bytes to the existing byte matcher. The installed shard's String
+input constructor itself delegates storage to a byte slice. Pinned Rust
+`logos_rust/src/lexer.rs` and `logos_rust/src/source.rs` borrow the suffix of a string.
+This follows the allocation guidance in the
+[Crystal 1.22 performance guide](https://crystal-lang.org/reference/1.22/guides/performance.html).
+
+Build `benchmarks/runtime_remainder.cr` with
+`crystal build --release benchmarks/runtime_remainder.cr -o temp/runtime-remainder`.
+For the control, compile the same benchmark against the sources from
+`1b3ceee`. Run each binary with an integer argument, e.g.
+`temp/runtime-remainder 8000`. Each invocation warms matcher construction,
+then times the public iterator over repeated words and skips and verifies
+the consumed word bytes. The four output columns are input word count,
+consumed word bytes, elapsed milliseconds, and allocated bytes during the scan.
+
+Crystal 1.22.3 release builds, one discarded warmup pair and nine measured
+pairs per size, alternating which binary ran first. Each cell is the median.
+
+| Words (plus one skip each) | Control ms | Borrowed ms | Control allocated MB | Borrowed allocated MB |
+| ---: | ---: | ---: | ---: | ---: |
+| 4,000 | 13.02 | 6.22 | 49.47 | 16.90 |
+| 8,000 | 50.72 | 19.43 | 162.54 | 33.80 |
+| 16,000 | 175.80 | 41.06 | 580.68 | 67.59 |
+
+At 16,000 words, this runtime workload used 88.4% fewer allocated bytes and
+76.6% less elapsed time. The benchmark isolates successful matches and skips
+on String input. Error recovery and prebuilt scanning have separate paths.
+
+Two additional allocation candidates emerged from the review:
+
+- Both macros request the remaining String on the error path. Measure streams
+  of invalid characters and partial matches, varying total input length.
+  Compare runtime and generated matchers and check the exact error callback,
+  UTF-8 boundaries and binary spans.
+- Each runtime PikeVM candidate verification calls `create_cache`, which
+  allocates two active-state sets and a stack. Profile allocations on valid
+  input after the suffix fix. Compare lexer-owned cache reuse on single and
+  overlapping rules, accounting for clone, morph and reentrant callbacks.
 
 ## Queue
 

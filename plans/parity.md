@@ -2,22 +2,25 @@
 
 ## Where we are
 
-- **Current focus** — Phase 14 is complete. Deferring pattern ID
-  construction regressed both workloads, so Phase 13 remains the
-  generator baseline. The new workload and acceptance coverage are
-  recorded in [the performance ledger](performance_experiments.md).
+- **Current focus** — Both runtime macro entry points now borrow the remaining
+  input bytes for DFA matching. The release allocation measurements and the
+  Crystal performance review are in [the performance ledger](performance_experiments.md).
+  Phase 13 remains the generated scanner baseline.
 - **Next up**
-  1. **Phase 15. Resolved scanner EOF handling.** Test moving the EOF
-     transition out of the byte loop. Verify delayed acceptance and
-     failed prefixes, then time both benchmark workloads.
+  1. **Phase 15. Resolved scanner EOF handling.** Compare both release workloads
+     and verify delayed acceptance and failed prefixes.
+  2. **Runtime and generated error recovery.** Measure suffix copying on invalid
+     input and preserve exact UTF-8 and binary error spans at nonzero offsets.
+  3. **Runtime PikeVM scratch reuse.** Profile per-candidate allocations, then
+     test lexer-owned caches with interleaved, cloned and nested lexers.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
   construction, source prebuild, and diagnostic timing.
-- **Gates** — Format, lint, and 306 specs pass. `make test-prebuilt` passes
+- **Gates** — Format, lint, and 307 specs pass. `make test-prebuilt` passes
   18 specs. The release contract checks both workloads. Markdown and all
   inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `test: benchmark resolved acceptance workloads`.
+- **Last feature commit** — `perf: borrow remaining bytes for runtime lexer matches`.
 
 ## Scope and verification
 
