@@ -156,6 +156,47 @@ The pinned release stream and count contract passed. The next phase
 measures the cost of recording acceptance on long tokens and tests
 deferring pattern ID construction until a match is returned.
 
+## Resolved acceptance bookkeeping (Phase 14)
+
+**Rejected.** The candidate kept an integer winner index through the
+resolved loop and constructed its checked `PatternID` at return. It passed
+the pinned Rust release contract and the expanded red–green test. The
+test covers a 1,024-byte accepted run followed by an incomplete longer
+rule, a later acceptance at EOF, and a failed UTF-8 prefix.
+
+Build the baseline emitter at `705b2d2` and the candidate against the same
+timed benchmark sources. Both use Crystal 1.22.3 and the Phase 8 machine.
+Each workload used two warmups per binary and 12 alternating pairs.
+The default identifier is eight bytes with 6,000 rounds per process
+(132 MB and 30 million tokens). The long workload uses a 256-byte
+identifier and 500 rounds (135 MB and 2.5 million tokens).
+
+| Workload and path | Baseline wall mean ± SD | Candidate wall mean ± SD | Median paired wall increase | Candidate wins |
+| --- | ---: | ---: | ---: | ---: |
+| Default, matcher | 0.558 ± 0.066 s | 0.869 ± 0.071 s | 54.5% | 0/12 |
+| Default, public lexer | 0.758 ± 0.157 s | 1.107 ± 0.140 s | 52.9% | 0/12 |
+| Long identifier, matcher | 0.413 ± 0.052 s | 0.448 ± 0.050 s | 8.1% | 1/12 |
+| Long identifier, public lexer | 0.484 ± 0.065 s | 0.563 ± 0.123 s | 9.7% | 3/12 |
+
+Median paired CPU time rose 60.6% and 53.4% for the default matcher
+and public lexer, and 7.7% and 9.0% on long identifiers. The regression
+held across both workloads. The measurements establish the effect of
+the change without identifying which compiler or CPU behavior caused it.
+
+The emitter returned to the Phase 13 implementation. The regression
+coverage and the optional `LOGOS_BENCH_IDENTIFIER_BYTES` input are
+retained. For a future experiment, save each baseline binary before
+regenerating, run `make benchmark-release`, then use the same command
+for the scanner and public lexer pairs:
+
+```sh
+python3 benchmarks/compare_pairs.py temp/phase14/public-before temp/benchmark-crystal \
+  --rounds 6000 --pairs 12
+LOGOS_BENCH_IDENTIFIER_BYTES=256 \
+  python3 benchmarks/compare_pairs.py temp/phase14/public-before temp/benchmark-crystal \
+  --rounds 500 --pairs 12
+```
+
 ## Historical baselines
 
 | Item | Branch | Commit | Status |
@@ -248,10 +289,9 @@ No active experiment. The next experiment must start from the documented baselin
 
 ## Queue
 
-1. **Resolved acceptance bookkeeping.** Compare long accepted runs and
-   the shared lexer workload. Measure whether keeping an integer winner
-   through the loop and constructing its pattern ID only on return helps.
-   Confirm delayed acceptance, failed prefixes and public lexer throughput.
+1. **Resolved scanner EOF handling.** Test moving the EOF transition out
+   of the per-byte loop. Compare default and long-identifier workloads
+   and verify acceptance at EOF, failed prefixes, and nonzero offsets.
 2. **Generated direct leaf dispatch (candidate after measurement):** extend the manifest
    with variants, skip flags, priorities, and callback eligibility; generate a
    matcher that returns the token/skip action directly, bypassing pattern-ID

@@ -2,22 +2,22 @@
 
 ## Where we are
 
-- **Current focus** — Phase 13 is complete. Resolved scanners validate
-  table indices during generation and skip those bounds checks while scanning.
-  Median paired wall time fell 16.8% for the matcher and 15.5% for the public
-  lexer. See [the performance ledger](performance_experiments.md).
+- **Current focus** — Phase 14 is complete. Deferring pattern ID
+  construction regressed both workloads, so Phase 13 remains the
+  generator baseline. The new workload and acceptance coverage are
+  recorded in [the performance ledger](performance_experiments.md).
 - **Next up**
-  1. **Phase 14. Resolved acceptance bookkeeping.** Measure the cost of
-     recording acceptance on long runs. Test constructing the pattern ID
-     only on return and retain a change that improves the public lexer.
+  1. **Phase 15. Resolved scanner EOF handling.** Test moving the EOF
+     transition out of the byte loop. Verify delayed acceptance and
+     failed prefixes, then time both benchmark workloads.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
   construction, source prebuild, and diagnostic timing.
 - **Gates** — Format, lint, and 306 specs pass. `make test-prebuilt` passes
-  18 specs. `make test-package` passes four specs. The release benchmark
-  contract, Markdown and all inventory drift checks pass.
-- **Last feature commit** — `perf: specialize resolved DFA table reads`.
+  18 specs. The release contract checks both workloads. Markdown and all
+  inventory drift checks pass. Phase 13 package qualification passed four specs.
+- **Last feature commit** — `test: benchmark resolved acceptance workloads`.
 
 ## Scope and verification
 
@@ -243,12 +243,19 @@ boundaries and delayed acceptance.
 
 ### Phase 14. Resolved acceptance bookkeeping
 
-**Next.** Compare acceptance-heavy inputs with the shared workload.
-Test keeping the winner index as an integer during the resolved scan
-and constructing the pattern ID when returning it. Preserve the previous
-winner across nonaccepting continuations and report the same longest
-match, error prefix and EOF outcome. Keep a change only after the release
-stream contract and a repeatable public-lexer timing improvement.
+**Complete, candidate rejected.** Moving pattern ID construction to the
+return path passed correctness checks. Median paired public-lexer wall
+time rose 52.9% on the default workload and 9.7% on long identifiers.
+Keep the earlier emitter, the long-input control and the expanded tests.
+
+### Phase 15. Resolved scanner EOF handling
+
+**Next.** Compare a byte-only resolved loop with separate EOF handling
+against the current resolved loop. Check that EOF is processed only
+after reaching the end of input, while preserving delayed acceptance
+and failed-prefix lengths after dead transitions. Cover empty input,
+nonzero offsets, multibyte UTF-8 and deferred ties. Keep a change after
+the pinned release contract and paired timings on both workloads.
 
 ## Completed feature phases
 

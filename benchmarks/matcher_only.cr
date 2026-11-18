@@ -1,7 +1,7 @@
 require "./benchmark_token"
 require "../temp/generated_benchmark_token"
 
-source = {{ read_file(__DIR__ + "/lexer_compare_input.txt") }} * 1_000
+source = benchmark_source
 bytes = source.to_slice
 matcher = Logos.generated_matcher?("BenchmarkToken") || raise "generated benchmark matcher missing"
 manifest = JSON.parse(String.build { |io| BenchmarkToken.write_prebuild_manifest(io) })

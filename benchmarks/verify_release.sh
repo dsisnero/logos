@@ -13,11 +13,20 @@ cases=("$benchmark_line"$'\n' 'letter let let1 _a 0;' 'é = ? 99' '' $' \n\t')
 "$rust" --spans "${cases[@]}" > temp/benchmark-rust.spans
 diff -u temp/benchmark-rust.spans temp/benchmark-crystal.spans
 
-for binary in "$crystal" "$rust" "$matcher_only"; do
+check_count() {
+  local binary=$1 count
   count=$(LOGOS_BENCH_ROUNDS=1 "$binary")
   if [[ $count != 5000 ]]; then
     printf '%s emitted %s tokens, expected 5000\n' "$binary" "$count" >&2
     exit 1
   fi
+}
+
+unset LOGOS_BENCH_IDENTIFIER_BYTES
+for binary in "$crystal" "$rust" "$matcher_only"; do
+  check_count "$binary"
+done
+for binary in "$crystal" "$matcher_only"; do
+  LOGOS_BENCH_IDENTIFIER_BYTES=256 check_count "$binary"
 done
 printf 'Release token, span, EOF and count contract passed\n'

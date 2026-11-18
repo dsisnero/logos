@@ -188,7 +188,9 @@ round. The target also builds a matcher-only control and checks its count.
 Build outputs and stream reports live under `temp/`.
 
 Both timed programs repeat the same checked-in input line 1,000 times per
-round. See [the performance ledger](../plans/performance_experiments.md) for
+round. For Crystal-only comparisons, set `LOGOS_BENCH_IDENTIFIER_BYTES` to
+exercise longer accepting runs in the matcher-only and public lexer binaries.
+See [the performance ledger](../plans/performance_experiments.md) for
 the measured baseline and timing commands.
 
 ### Package qualification

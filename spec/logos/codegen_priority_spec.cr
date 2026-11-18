@@ -48,7 +48,9 @@ require "../spec_helper"
         [
           {"kind":"regex","pattern":"(?m)a$","variant":"LineEnd"},
           {"kind":"token","pattern":"\n","variant":"Newline"},
-          {"kind":"token","pattern":"éx","variant":"Word"}
+          {"kind":"token","pattern":"éx","variant":"Word"},
+          {"kind":"regex","pattern":"p+","variant":"ShortRun"},
+          {"kind":"regex","pattern":"p+q+r","variant":"LongRun"}
         ]
         JSON
       subpatterns = {} of String => String
@@ -68,6 +70,13 @@ require "../spec_helper"
         file.puts <<-'CRYSTAL'
           resolved = Logos.generated_matcher?("ResolvedByteCheck") || raise "missing resolved matcher"
           checked = Logos.generated_matcher?("CheckedByteCheck") || raise "missing checked matcher"
+          prefix = "p" * 1_024
+          short = {prefix.bytesize, Regex::Automata::PatternID.new(3)}
+          long = {prefix.bytesize + 3, Regex::Automata::PatternID.new(4)}
+          raise "lost earlier acceptance" unless resolved.call((prefix + "qq!").to_slice, 0) == short
+          raise "lost earlier acceptance at EOF" unless resolved.call((prefix + "qq").to_slice, 0) == short
+          raise "lost later acceptance at EOF" unless resolved.call((prefix + "qqr").to_slice, 0) == long
+          raise "lost unmatched prefix" unless resolved.call("é".to_slice, 0) == Logos::GeneratedMiss.new(2)
           256.times do |byte|
             ["a", "é", "a\n", "éx"].each do |prefix|
               input = (prefix + String.new(Bytes[byte.to_u8])).to_slice
