@@ -2,6 +2,7 @@ module Logos
   # `Lexer` is the main struct that allows you to read through a
   # `Source` and produce tokens for enums implementing the `Logos` trait.
   class Lexer(Token, Source, Extras, Error)
+    @prefix_caches : Hash(::Regex::Automata::NFA::PikeVM, ::Regex::Automata::NFA::PikeVM::Cache)?
     @source : Source
     @source_bytes : Bytes
     @token_start : Int32
@@ -111,6 +112,51 @@ module Logos
     # Borrow the remaining input for byte-oriented matching.
     def remainder_bytes : Bytes
       @source_bytes[@token_end..]
+    end
+
+    private def prefix_matches_exactly?(vm : ::Regex::Automata::NFA::PikeVM, slice : ::Bytes, end_pos : Int32) : Bool
+      return false if end_pos <= 0 || end_pos > slice.size
+
+      input = ::Regex::Automata::Input.new(slice).span(0...end_pos)
+        .anchored(::Regex::Automata::Anchored::Yes)
+      # A first verification that consumes the entire source has no later
+      # token to reuse scratch. Keep that cache local to the search.
+      cache = if @prefix_caches.nil? && end_pos == slice.size
+                vm.create_cache
+              else
+                caches = @prefix_caches ||= {} of ::Regex::Automata::NFA::PikeVM => ::Regex::Automata::NFA::PikeVM::Cache
+                caches[vm] ||= vm.create_cache
+              end
+      vm.find(cache, input).try { |match| match.start == 0 && match.end == end_pos } || false
+    end
+
+    # :nodoc:
+    def find_exact_match_at_start(dfa : ::Regex::Automata::DFA::DFA, pattern_dfas : Array(::Regex::Automata::NFA::PikeVM)) : Tuple(Int32, Array(::Regex::Automata::PatternID))?
+      input = remainder_bytes
+      match = dfa.find_longest_match_at_start(input)
+      return nil unless match
+
+      end_pos, pattern_ids = match
+      return nil if end_pos <= 0
+
+      if pattern_ids.empty?
+        nil
+      elsif pattern_ids.size == 1
+        pid = pattern_ids.first
+        vm = pattern_dfas[pid.to_i]
+        if prefix_matches_exactly?(vm, input, end_pos)
+          {end_pos, [pid]}
+        end
+      else
+        exact_pattern_ids = [] of ::Regex::Automata::PatternID
+        pattern_ids.each do |pid|
+          vm = pattern_dfas[pid.to_i]
+          if prefix_matches_exactly?(vm, input, end_pos)
+            exact_pattern_ids << pid
+          end
+        end
+        exact_pattern_ids.empty? ? nil : {end_pos, exact_pattern_ids}
+      end
     end
 
     # Byte offset where the next token match begins. Generated matchers use

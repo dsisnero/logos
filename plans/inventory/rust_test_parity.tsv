@@ -38,7 +38,7 @@ tests/tests/clone.rs::class::Evil	ported	spec/logos/clone_spec.cr	Crystal fixtur
 tests/tests/clone.rs::class::Token	ported	spec/logos/clone_spec.cr	Token callbacks produce separate payloads and the lexer clone test checks that no payload clone is triggered.
 tests/tests/clone.rs::method::Evil.clone	ported	spec/logos/clone_spec.cr	The fixture records cloning; Rust ownership and Miri behavior are covered by separate dispositions.
 tests/tests/clone.rs::test::test_clone_leak	ported	spec/logos/clone_spec.cr	Verifies cloning a lexer does not call clone on its last payload; explicitly cloning the payload invokes its clone hook.
-tests/tests/clone.rs::test::test_clone_ub	intentional_divergence	spec/logos/clone_spec.cr	Checks safe continuation of both lexer cursors after a reference payload; Rust Miri-specific memory checks do not apply to Crystal GC objects.
+tests/tests/clone.rs::test::test_clone_ub	intentional_divergence	spec/logos/clone_spec.cr, spec/logos/runtime_prefix_spec.cr	Checks safe continuation of both lexer cursors after a reference payload; Rust Miri-specific memory checks do not apply to Crystal GC objects.
 tests/tests/clone.rs::test::test_it_works_without_cloning	ported	spec/logos/clone_spec.cr	Returns separate payloads for all three matches without running their clone hooks.
 tests/tests/crate_.rs::class::Token	ported	spec/logos/crate__spec.cr	The annotation enum uses the same quote and integer rules through a nested alias of the Logos module.
 tests/tests/crate_.rs::test::simple	intentional_divergence	spec/logos/crate__spec.cr	Exact upstream token stream, slices, spans and EOF. Crystal qualifies annotations through a nested module alias instead of a Rust crate attribute.

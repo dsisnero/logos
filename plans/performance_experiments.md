@@ -389,10 +389,45 @@ allocations with borrowed input. The generated scanner allocated 64 bytes
 at each size. These results cover consecutive two-byte errors on String
 input. The binary and custom-callback paths have behavioral coverage.
 
+## Phase 17. Runtime PikeVM cache reuse
+
+The previous runtime path called `vm.create_cache` for every exact-prefix
+candidate in both macros. The installed PikeVM initializes two active-state
+sets, slot tables and a stack per cache. Its search entry point calls
+`cache.setup_search` before each search. Reuse a cache with its originating
+VM and keep ownership on the cursor. The pinned Rust lexer copies its
+position when cloning or morphing. Crystal creates fresh verifier scratch
+for the destination as needed.
+
+Compile the same harness against `851d250` and the candidate using
+`crystal build --release benchmarks/runtime_prefix.cr -o temp/runtime-prefix`.
+Run `temp/runtime-prefix MODE 16000` with `single`, `overlap` and `short`.
+Each run warms compilation of the rules, then checks the exact token and span
+after each match. Single and overlap use one cursor. Short uses 16,000 live
+single-token cursors. Cursor construction is outside the timed interval.
+Crystal 1.22.3, one warmup pair and nine measured pairs per workload,
+alternating order. Values below are medians.
+
+| Workload | Baseline ms | Reuse ms | Baseline allocated bytes | Reuse allocated bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Single candidate | 53.47 | 13.90 | 28,674,480 | 6,652,416 |
+| Two overlapping candidates | 84.26 | 22.44 | 55,813,200 | 11,776,944 |
+| One token per cursor | 28.95 | 28.90 | 28,671,792 | 28,671,792 |
+
+The cursor instance grew from 48 to 56 bytes on this build. A first match
+that spans the remaining source leaves the cache map unallocated. The median
+change in GC heap bytes in use across the scan and full collection was
+−45,056 bytes on both single-token controls. This process-wide measure
+includes collection noise. For a cursor scanning `xx`, the two caches retained
+after the first token reported 1,088 bytes of PikeVM scratch in total,
+excluding object and hash overhead. Longer-lived cursors can retain scratch
+for each distinct rule encountered until the cursor is collected.
+
 ## Queue
 
-1. **Runtime PikeVM scratch reuse.** Measure exact-prefix cache allocations,
-   then qualify cache ownership and retained memory under [Phase 17](parity.md#phase-17-runtime-pikevm-scratch-reuse).
+1. **Runtime winner selection.** Measure candidate array allocation in both
+   declaration styles and qualify single, overlapping and tied rules under
+   [Phase 18](parity.md#phase-18-runtime-winner-selection).
 2. **Generated direct leaf dispatch (candidate after measurement):** extend the manifest
    with variants, skip flags, priorities, and callback eligibility; generate a
    matcher that returns the token/skip action directly, bypassing pattern-ID

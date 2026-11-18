@@ -2,20 +2,22 @@
 
 ## Where we are
 
-- **Current focus** — Phase 16 moves error recovery onto borrowed source
-  bytes in both declaration macros. See [the allocation measurements](performance_experiments.md#phase-16-error-recovery-allocations).
+- **Current focus** — Phase 17 is complete. Both runtime macro entry points
+  reuse a verifier cache per encountered PikeVM on each lexer. Measurements
+  cover one candidate, overlapping candidates, and single-token cursors.
+  See [the performance ledger](performance_experiments.md#phase-17-runtime-pikevm-cache-reuse).
 - **Next up**
-  1. **Phase 17. Runtime PikeVM scratch reuse.** Measure per-candidate
-     allocations and test lexer-owned caches with overlapping rules,
-     interleaved lexers, clones and nested callbacks.
+  1. **Phase 18. Runtime winner selection.** Measure the temporary candidate
+     arrays created after exact verification and compare both macro entry
+     points on single, overlapping and tied rules.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
   construction, source prebuild, and diagnostic timing.
-- **Gates** — Format, lint, and 310 specs pass. `make test-prebuilt` passes
+- **Gates** — Format, lint, and 312 specs pass. `make test-prebuilt` passes
   18 specs. The release contract checks both workloads. Markdown and all
   inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `perf: avoid copying lexer input during error recovery`.
+- **Last feature commit** — `perf: reuse runtime verifier caches per lexer`.
 
 ## Scope and verification
 
@@ -263,13 +265,22 @@ The release comparison includes consecutive UTF-8 errors after a valid token.
 
 ### Phase 17. Runtime PikeVM scratch reuse
 
-**Next.** Profile the cache allocated in each runtime exact-prefix check.
-Measure a single-candidate stream and a stream with overlapping rules.
-Test lexer-owned cache reuse for both macro entry points, including two
-interleaved lexers, cloning or morphing a cursor, and invoking another lexer
-from a callback. Verify identical priority decisions, spans and callback
-results. Record allocated bytes, time and retained memory for short-lived
-lexers before deciding whether to keep the change.
+**Complete.** Both entry points use the same exact-prefix verifier. Active
+cursors retain one cache per encountered VM. Clones and morphed lexers
+start fresh. A first match that spans the remaining source uses transient
+scratch. The ownership spec exercises overlapping priorities, nested callback
+lexing and interleaved cursors.
+
+### Phase 18. Runtime winner selection
+
+**Next.** The verifier returns a new candidate array even when one pattern
+matches. The annotation macro then constructs a highest-priority array,
+while the DSL already handles a single winner directly in its dispatch.
+Measure allocations and elapsed time for both declarations. Start with the
+Phase 17 single and overlapping rules, then cover tied priorities, ambiguous
+rules, skips, callbacks and a failed exact-prefix check. Reuse existing
+priority logic where equivalent. Keep a change only with matching token
+streams and a release improvement over the Phase 17 baseline.
 
 ## Completed feature phases
 
