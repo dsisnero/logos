@@ -85,7 +85,7 @@ tests/tests/edgecase.rs::test::priority_disambiguate_1::priority_abc	ported	spec
 tests/tests/edgecase.rs::test::priority_disambiguate_2::priority_cbd	ported	spec/logos/edgecase_spec.cr	Checks the exact upstream token order with explicit priority for Cde.
 tests/tests/edgecase.rs::test::trivia::abcdef_trivia	ported	spec/logos/edgecase_spec.cr	Checks skipped alphabetic trivia, numbers, and errors with spans.
 tests/tests/edgecase.rs::test::type_params::substitute_type_params	intentional_divergence	spec/logos/callbacks_spec.cr, docs/enum_payload_parity.md	Rust derives over type parameters on enum variants. Crystal uses a non-generic enum and typed result payloads.
-tests/tests/edgecase.rs::test::unicode_error_split::test	ported	spec/logos/edgecase_spec.cr	Checks that an unmatched emoji produces one four-byte error.
+tests/tests/edgecase.rs::test::unicode_error_split::test	ported	spec/logos/edgecase_spec.cr, spec/logos/error_recovery_spec.cr, benchmarks/verify_release.sh	Checks that an unmatched emoji produces one four-byte error, including after earlier multibyte errors at nonzero offsets.
 tests/tests/edgecase.rs::test::unicode_whitespace::abcdef_trivia	ported	spec/logos/edgecase_spec.cr	Exact upstream numbers separated by Unicode whitespace, trailing error, and EOF.
 tests/tests/ignore_case.rs::class::Letters	ported	spec/logos/ignore_case_spec.cr	BinaryLetters mirrors the mix of Unicode, byte, and scoped case flags.
 tests/tests/ignore_case.rs::class::Sink	ported	spec/logos/ignore_case_spec.cr	Sink uses the upstream folded class, number, and sequence rules.

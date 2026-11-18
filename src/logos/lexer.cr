@@ -131,6 +131,25 @@ module Logos
       @token_end = position
     end
 
+    # Advance an error span to the next source boundary after a failed prefix.
+    def bump_error(prefix_length : Int32) : Nil
+      length = Math.max(prefix_length, 1)
+      if (source = @source).is_a?(String)
+        offset = @token_end + Math.min(length, source.bytesize - @token_end)
+        length = source.find_boundary(offset) - @token_end
+      end
+      bump(length)
+    end
+
+    # An explicit error token consumes one decoded character or one binary byte.
+    def bump_error : Nil
+      if (source = @source).is_a?(String)
+        bump(Char::Reader.new(source, @token_end).current_char.bytesize)
+      else
+        bump(1)
+      end
+    end
+
     # Read a single byte at current position of the `Lexer` plus `offset`.
     # If end of the `Source` has been reached, this will return `nil`.
     def read_u8(offset : Int32 = 0) : UInt8?

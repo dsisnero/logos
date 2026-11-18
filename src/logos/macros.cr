@@ -515,27 +515,16 @@ macro logos_derive(type)
 
         return nil if is_skip
         return ::Logos::Result(self, {{ error_type }}).ok(emitted_variant, __payload)
-      elsif error_variant = compiled[:error_variant]
-        {% if utf8_flag %}
-          if char = lexer.remainder[0]?
-            lexer.bump(char.bytesize)
-            return ::Logos::Result(self, {{ error_type }}).ok(error_variant)
-          else
-            return nil
-          end
-        {% else %}
-          if lexer.remainder.length > 0
-            lexer.bump(1)
-            return ::Logos::Result(self, {{ error_type }}).ok(error_variant)
-          else
-            return nil
-          end
-        {% end %}
       else
-        remainder = lexer.remainder
-        return nil if remainder.length == 0
+        remaining = lexer.remainder_bytes
+        return nil if remaining.empty?
 
-        lexer.bump(::Logos::Pattern.invalid_span_length(pattern_prefix_dfas, remainder))
+        if error_variant = compiled[:error_variant]
+          lexer.bump_error
+          return ::Logos::Result(self, {{ error_type }}).ok(error_variant)
+        end
+
+        lexer.bump_error(::Logos::Pattern.invalid_span_length(pattern_prefix_dfas, remaining))
         return ::Logos::Result(self, {{ error_type }}).error(default_lex_error(lexer))
       end
     end

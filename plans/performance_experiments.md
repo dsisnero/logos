@@ -322,7 +322,7 @@ At 16,000 words, this runtime workload used 88.4% fewer allocated bytes and
 76.6% less elapsed time. The benchmark isolates successful matches and skips
 on String input. Error recovery and prebuilt scanning have separate paths.
 
-Two additional allocation candidates emerged from the review:
+Two additional allocation candidates emerged from the review (Phase 16 covers the first):
 
 - Both macros request the remaining String on the error path. Measure streams
   of invalid characters and partial matches, varying total input length.
@@ -356,11 +356,43 @@ rounds. Each comparison warms both binaries twice and alternates their order.
 Reject the candidate. The default workload showed little CPU difference
 and both long-input paths took more CPU in all twelve pairs.
 
+## Phase 16. Error recovery allocations
+
+Baseline `db76cd3`. Both macros previously constructed a remaining String
+while recovering from each miss. For adjacent errors, the sum of those
+suffix lengths grows quadratically. The candidate reads a byte view and
+applies the failed-prefix boundary to the original source. This follows
+the absolute boundary operation in pinned `logos_rust/src/lexer.rs`.
+
+Run `make benchmark-release` to generate the strict matcher. Build the same
+`benchmarks/error_recovery.cr` against each revision with
+`crystal build --release benchmarks/error_recovery.cr -o temp/error-recovery`.
+Run `temp/error-recovery runtime 16000` or `temp/error-recovery generated 16000`.
+Each process warms its matcher and verifies every error and two-byte span.
+The measured interval excludes input construction and warmup. Reported memory
+is the change in GC allocated bytes during the scan, not peak memory.
+
+Crystal 1.22.3 release builds. Each row shows medians across nine measured
+pairs after one discarded pair, alternating the order of the two binaries.
+
+| Errors | Path | Baseline ms | Borrowed ms | Baseline allocated bytes | Borrowed allocated bytes |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 4,000 | Runtime | 16.86 | 0.56 | 16,523,360 | 253,616 |
+| 4,000 | Generated | 15.67 | 0.11 | 16,274,976 | 64 |
+| 8,000 | Runtime | 58.04 | 0.96 | 64,867,600 | 510,928 |
+| 8,000 | Generated | 51.09 | 0.21 | 64,363,072 | 64 |
+| 16,000 | Runtime | 188.31 | 1.66 | 257,556,800 | 1,024,016 |
+| 16,000 | Generated | 347.68 | 0.43 | 256,539,984 | 64 |
+
+Keep the change. Doubling the error count approximately doubled runtime
+allocations with borrowed input. The generated scanner allocated 64 bytes
+at each size. These results cover consecutive two-byte errors on String
+input. The binary and custom-callback paths have behavioral coverage.
+
 ## Queue
 
-1. **Runtime and generated error recovery**, then **runtime PikeVM scratch
-   reuse**. Follow the ordered allocation experiments in the runtime review
-   above and the phase acceptance criteria in [the parity plan](parity.md).
+1. **Runtime PikeVM scratch reuse.** Measure exact-prefix cache allocations,
+   then qualify cache ownership and retained memory under [Phase 17](parity.md#phase-17-runtime-pikevm-scratch-reuse).
 2. **Generated direct leaf dispatch (candidate after measurement):** extend the manifest
    with variants, skip flags, priorities, and callback eligibility; generate a
    matcher that returns the token/skip action directly, bypassing pattern-ID

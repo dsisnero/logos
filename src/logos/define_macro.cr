@@ -752,38 +752,18 @@ module Logos
             # Skip variant - return nil to continue lexing
             return nil
           end
-         elsif error_variant = {% if error_def %} {{ error_def[:variant] }} {% else %} nil {% end %}
-          # No pattern matched, but we have an error variant
-          # Match a single byte (or UTF-8 code point for String source)
-          {% if utf8_flag %}
-            if char = __lexer.remainder[0]?
-              __lexer.bump(char.bytesize)
-              return ::Logos::Result(self, {{ error_type }}).ok(error_variant)
-            else
-              # End of input
-              return nil
-            end
-          {% else %}
-            # Byte mode - consume single byte
-            if __lexer.remainder.length > 0
-              __lexer.bump(1)
-              return ::Logos::Result(self, {{ error_type }}).ok(error_variant)
-            else
-              # End of input
-              return nil
-            end
-          {% end %}
          else
-            remainder = __lexer.remainder
-            return nil if remainder.length == 0
+           remaining = __lexer.remainder_bytes
+           return nil if remaining.empty?
 
-            length = if generated_prefix
-                       remainder.find_boundary(Math.max(generated_prefix, 1))
-                     else
-                       ::Logos::Pattern.invalid_span_length(pattern_prefix_dfas, remainder)
-                     end
-            __lexer.bump(length)
-            return ::Logos::Result(self, {{ error_type }}).error(default_lex_error(__lexer))
+           {% if error_def %}
+             __lexer.bump_error
+             return ::Logos::Result(self, {{ error_type }}).ok({{ error_def[:variant] }})
+           {% else %}
+             prefix = generated_prefix || ::Logos::Pattern.invalid_span_length(pattern_prefix_dfas, remaining)
+             __lexer.bump_error(prefix)
+             return ::Logos::Result(self, {{ error_type }}).error(default_lex_error(__lexer))
+           {% end %}
          end
        end
      end
