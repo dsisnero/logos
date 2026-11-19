@@ -83,6 +83,19 @@ require "../spec_helper"
       manifest["validate_binding"]?.try(&.as_bool).should be_true
     end
 
+    it "preserves callback actions and spans in the resolved benchmark" do
+      root = Logos::Spec::PrebuiltExamples::ROOT
+      FileUtils.mkdir_p(File.join(root, "temp"))
+      generated = File.join(root, "temp/generated_action_benchmark_token.cr")
+      manifest = Logos::Spec::PrebuiltExamples.generate("./benchmarks/generated_callbacks", "ActionBenchmarkToken", generated, resolve_priorities: true)
+      File.read(generated).should contain("WINNERS =")
+      error = IO::Memory.new
+      status = Process.run("crystal", ["run", "-Daction_benchmark", "benchmarks/generated_callbacks.cr", "--", "--contract"],
+        chdir: root, error: error)
+      raise error.to_s unless status.success?
+      manifest["validate_binding"]?.try(&.as_bool).should be_true
+    end
+
     it "preserves custom errors, typed payloads, and byte spans" do
       Logos::Spec::PrebuiltExamples.check("custom_error", "Token", "generated_token_with_error",
         ["Hello 255 256 Jéàrome"],

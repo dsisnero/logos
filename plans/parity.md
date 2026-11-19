@@ -2,20 +2,20 @@
 
 ## Where we are
 
-- **Current focus** — Phase 18 is complete. Both runtime declaration styles
-  select the highest-priority exact match during verification. Allocation
-  fell in all six [release comparisons](performance_experiments.md#phase-18-runtime-winner-selection).
+- **Current focus** — Phase 19 is complete. Combining rule and callback
+  dispatch showed no consistent release improvement. Keep the current macro
+  and the new [callback benchmark and parity contract](performance_experiments.md#phase-19-generated-winner-to-action-dispatch).
 - **Next up**
-  1. **Phase 19. Generated winner-to-action dispatch.** Measure whether a
-     single per-rule dispatch improves callback-heavy generated lexers.
+  1. **Phase 20. Generated DFA self-loop fast path.** Compare bulk scanning
+     of common repeating states with the current byte-at-a-time scanner.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
   construction, source prebuild, and diagnostic timing.
 - **Gates** — Format, lint, and 313 specs pass. `make test-prebuilt` passes
-  18 specs. The release contract checks both workloads. Markdown and all
+  19 specs. The release contract checks both workloads. Markdown and all
   inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `perf: select runtime winners during prefix verification`.
+- **Last feature commit** — `test: qualify generated callback dispatch`.
 
 ## Scope and verification
 
@@ -278,14 +278,22 @@ checks every emitted token and span on single, overlapping and tied rules.
 
 ### Phase 19. Generated winner-to-action dispatch
 
-**Next.** The resolved matcher already returns a single pattern ID, and the
-DSL maps it to a variant and skip flag. Callback-enabled declarations then
-dispatch on that ID again. Compare the two dispatches with one rule-specific
-action on a callback-heavy release workload, alongside the existing plain
-lexer control. Verify skips, payloads, callback errors, and callback-driven
-cursor movement against runtime and pinned Rust fixtures. Preserve strict
-binding validation and deferred priority ties. Measure generated code size
-as well as throughput before accepting the change.
+**Complete, candidate rejected.** One per-rule action passed the callback
+contract, including typed payloads, failed callbacks, a skip callback that
+bumps the cursor, and UTF-8 errors. It showed flat paired release timings
+and slightly larger code. The pinned Rust and Crystal callback contracts
+remain executable.
+
+### Phase 20. Generated DFA self-loop fast path
+
+**Next.** Examine the pinned Rust generator's unrolled loops and identify
+resolved DFA states whose repeating byte classes can be scanned in bulk.
+Keep the first experiment to a single guard or loop strategy, with a checked
+tail at EOF. Verify delayed acceptance, final dead transitions, nonzero
+offsets, byte sources and UTF-8 error spans against the checked scanner.
+Compare scanner-only and public lexer release times on both default and
+long identifiers. Measure emitted code size and keep a change only with a
+repeatable gain and passing release parity.
 
 ## Completed feature phases
 

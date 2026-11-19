@@ -455,16 +455,50 @@ and 138.34 ms candidate. Median paired time rose 0.3%, with five wins in ten
 pairs. Keep the change for the allocation reduction across all six cases
 and lower median time in the other five.
 
+## Phase 19. Generated winner-to-action dispatch
+
+Baseline `aab3d95`, Crystal 1.22.3. The candidate combined the resolved
+winner-to-variant lookup with the generated callback case. The dispatch
+probe counted two pattern ID lookups on the baseline and one on the
+candidate. Both passed the callback contract with the same payloads, errors,
+and spans as the runtime path and pinned Rust v0.16.1 (`c7d40fa`).
+The pinned Rust `generator/leaf.rs` emits the callback action with its leaf.
+
+Build the callback workload at each revision with the same harness:
+
+```sh
+mkdir -p temp
+crystal eval 'require "./benchmarks/generated_callbacks"; ActionBenchmarkToken.write_prebuild_manifest(STDOUT, resolve_priorities: true)' > temp/action_benchmark.json
+make prebuild MANIFEST=temp/action_benchmark.json OUT=temp/generated_action_benchmark_token.cr
+crystal build --release -Daction_benchmark benchmarks/generated_callbacks.cr -o temp/action-benchmark
+temp/action-benchmark --contract
+LOGOS_BENCH_ROUNDS=1600 temp/action-benchmark
+cargo test --locked --release --manifest-path benchmarks/rust/Cargo.toml --test callback_stream
+```
+
+Use 1,600 rounds of 1,000 repetitions for the callback workload. Each process
+checks the token and payload sum. The plain control uses
+`benchmarks/compare_pairs.py` with 4,000 rounds. Both comparisons used twelve
+alternating pairs after two warmups per executable on the busy shared machine.
+
+| Workload | Paired median wall change | Wall wins | Paired median CPU change | CPU wins |
+| --- | ---: | ---: | ---: | ---: |
+| Typed callbacks and skip callbacks | +0.3% | 6/12 | +0.2% | 6/12 |
+| Plain lexer | −1.5% | 9/12 | −2.7% | 8/12 |
+
+The callback build grew from 2,163,128 to 2,163,752 bytes. Its Mach-O
+`__text` section grew from 1,631,220 to 1,631,588 bytes. Reject the candidate
+because the callback workload had no repeatable timing benefit. Retain the
+callback benchmark, exact Crystal and Rust stream contracts, and the existing
+macro implementation.
+
 ## Queue
 
-1. **Generated winner-to-action dispatch.** Measure per-rule callback dispatch
-   and code size under [Phase 19](parity.md#phase-19-generated-winner-to-action-dispatch).
-2. **Generated state-specialized control flow:** emit range-compressed `case`
-   dispatch or direct state functions for the manifest DFA, retaining compact
-   tables only when they benchmark faster. Add a self-loop bulk scan for common
-   identifier, whitespace, and integer states, modeled on Rust's unrolled loop.
-3. **Separate iterator/result overhead:** add an internal token-count benchmark
+1. **Generated DFA self-loop fast path.** Compare bulk scanning of repeating
+   byte classes against the current checked-input scanner under
+   [Phase 20](parity.md#phase-20-generated-dfa-self-loop-fast-path).
+2. **Separate iterator/result overhead:** add an internal token-count benchmark
    that drives the generated matcher directly and compare it with `Lexer#next`.
    This quantifies the remaining Crystal abstraction cost after direct dispatch.
-4. Re-profile the long-workload binary after each material winner and retain
+3. Re-profile the long-workload binary after each material winner and retain
    only improvements confirmed with a longer workload.
