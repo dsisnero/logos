@@ -1,0 +1,162 @@
+# Bringing the prebuilt Crystal lexer within 2× of Rust
+
+**Planned. Start with Phase 22.** Success means the public, generated Crystal
+lexer takes at most twice the elapsed time of vendored Logos v0.16.1
+(`c7d40fa`) on **each** of the three matched workloads below. This target
+applies to steady-state lexing with the existing API. Runtime regex
+construction, callbacks and other grammars have separate controls. Feasibility
+is open.
+
+## What the current scanner spends its work on
+
+Lower-load measurements on November 19, 2026, Crystal baseline `3aac934`.
+Seconds are wall-time means. Ratios are medians of 12 paired Crystal/Rust
+measurements. The budget is twice the Rust mean at these round counts.
+
+| Workload | Rounds | Rust | Crystal public | Ratio | Public budget |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Default, 8-byte identifier | 6,000 | 0.078 | 0.577 | 7.44× | 0.156 s |
+| 256-byte identifier | 500 | 0.030 | 0.375 | 12.46× | 0.060 s |
+| Alternating 8 and 256 bytes | 1,000 | 0.038 | 0.436 | 11.50× | 0.076 s |
+
+Replaying the generated transition, EOI and winner tables over 1,000 default
+lines gives 39,999 iterations over 22,000 bytes. There are 9,000 starts
+including skips, for 5,000 emitted tokens. The delayed DFA can inspect a byte
+to establish a winner and take another transition to discover it is done.
+The next token then starts at the winning end. After either punctuation byte
+in this grammar, every possible following byte and EOI confirms the same
+one-byte token. This is an opportunity to prove the return at generation time.
+
+On the 256-byte workload, 255,000 of 287,999 iterations start in the same
+identifier self-loop state. These are interpreter counts from the current
+table, not cycle estimates. The phase 20 bulk-loop experiment brought public
+long time to 0.109 s in a separate run, while slowing default by 9.3%.
+The remaining long budget is about 0.060 s. Another entry threshold has
+little justification. [Prior experiments and controls](performance_experiments.md#phases-20-and-21-lower-load-rerun)
+
+Crystal already borrows a byte slice and precomputes a single winner for this
+matcher. Its resolved loop still performs a byte-class lookup, dependent
+transition lookup and winner lookup per step. Vendored Rust emits byte
+comparisons or tables at forks and generates a membership loop specifically
+for a repeating state. It checks a block once, then advances to the first
+nonmember. These differences motivate the following experiments.
+[Crystal generator](../src/logos_codegen.cr) · [Rust forks](../logos_rust/logos-codegen/src/generator/fork.rs) · [Rust fast loops](../logos_rust/logos-codegen/src/generator/fast_loop.rs)
+
+## Phase 22. Reproducible Rust comparison and feasibility controls
+
+1. Extend `benchmarks/rust/src/main.rs` to build the same long and mixed
+   sources as `benchmarks/benchmark_token.cr`. First add a failing check
+   comparing the actual input bytes for each mode. All modes produce the
+   same token count, so the current count check would miss a wrong workload.
+   Extend `benchmarks/verify_release.sh` to exercise both implementations.
+2. Run `make benchmark-release`. Use `python3 benchmarks/compare_pairs.py
+   RUST_BINARY CRYSTAL_BINARY --pairs 12 --rounds 6000` with paths from the
+   release build. Repeat with `LOGOS_BENCH_IDENTIFIER_BYTES=256` and 500
+   rounds, then `LOGOS_BENCH_MIXED_IDENTIFIER_BYTES=256` and 1,000 rounds.
+   Clear both variables before switching modes. Extend rounds for a second
+   confirmation so even Rust runs for at least half a second per sample.
+3. Compare public token counting and a second matched consumer that folds
+   token identity, error and span into a checksum in both languages.
+   Check checksums and exact fixture streams before timing. This tests how
+   much the compiler can elide when only the token count escapes.
+4. In scratch, build a straight-line Crystal scanner for this fixed grammar
+   behind the existing matcher signature. Cover keyword prefixes, skips and
+   failed bytes. Compare it through the same public lexer, and separately
+   through the matcher-only driver. Sample the release binaries with longer
+   runs. Record scanner, cursor/action and caller samples, plus hot-loop
+   assembly where inlining obscures attribution. The fixture-specific scanner
+   estimates headroom and belongs only in the experiment.
+   [Crystal release profiling guidance](https://crystal-lang.org/reference/1.22/guides/performance.html)
+
+**Exit.** Commit a reproducible cross-language harness and a baseline for both
+consumers. If even the straight-line scanner misses the budget, record its
+largest measured cost and revise the phase order before building a backend.
+
+## Phase 23. Prove terminal matches and return early
+
+1. In the generated-matcher specs, compare optimized and checked paths for
+   one-byte punctuation, prefix pairs such as `=` and `==`, keyword/identifier
+   overlap, a failed longer prefix, trailing UTF-8, binary bytes and EOF.
+   Add a generator contract showing an eligible terminal uses the shortcut
+   and an extendible token still uses the checked path.
+2. In `src/logos_codegen.cr`, start with single-winner resolved tables.
+   Infer terminal returns from all byte successors **and EOI**, including the
+   delayed acceptance position. Prove that every continuation yields the same
+   winner and length and cannot yield a later match. Emit the shortcut at
+   eligible token entry branches. Keep the table walker for unproved paths.
+   Derive eligibility from the graph so changing a token declaration changes
+   the emitted code automatically.
+3. Differentially compare match ID, width, miss width and nil at every starting
+   offset on short exhaustive inputs over representative byte classes.
+   Check that the short workload executes fewer transitions, then measure
+   public time. A smaller transition count alone does not qualify the change.
+
+## Phase 24. Generate state-local loops for repeating byte classes
+
+1. Start with the scalar state-local loop and measure it independently.
+   Derive a direct byte-membership table or range test once from the DFA.
+   Enter from the proven incoming edge and stay inside the generated loop
+   until membership fails. Preserve the prior winner and record its exact
+   delayed offset on exit. Resume at the first unconsumed byte. Keep ambiguous
+   matches and complex cycles on the general path.
+2. Test a four-byte version against that scalar control. Guard the full block
+   using remaining length, handle each exit lane and finish the tail scalarly.
+   Inspect release assembly for per-byte class/transition loads and repeated
+   bounds checks. Keep the faster qualified variant. The earlier experiments
+   charged every state for detecting a self-loop and mapped each byte to a
+   class before testing membership.
+3. Test lengths 0–9 and 255–257, nonzero starts, all exit lanes, EOF,
+   keyword-to-identifier changes, skip runs, binary input and UTF-8 errors.
+   Compare against both the checked scanner and the vendor stream. Time all
+   three workloads and record generated text size for a larger grammar.
+
+## Phase 25. Reduce the measured public lexer cost
+
+Move the original cursor experiment here and re-profile after the scanner
+changes. The previous scanner-only default mean of 0.457 s already exceeded
+the entire 0.156 s public budget. The difference between two benchmark
+drivers is an indication of headroom, not an isolated cursor measurement.
+
+1. Exercise `src/logos/lexer.cr` and `src/logos/define_macro.cr` through
+   ordinary tokens, consecutive skips and the existing callback benchmark.
+   Record allocation deltas and samples for validation, callback dispatch
+   and result construction. Select the largest observed public-path cost.
+2. If validation dominates, try validating advances against cached source
+   bytes. Preserve signed callback bumps, overflow/out-of-range handling,
+   String codepoint boundaries, binary positions and custom matcher widths.
+   If repeated skip dispatch dominates, prototype consuming proven
+   callback-free skips inside generated code. A skip callback can inspect or
+   advance the lexer and must still run with the exact span and extras.
+3. Add a failing characterization for the selected path and run the callback
+   stream oracle including errors and payloads. Compare a single change
+   against the post-scanner baseline. Close the phase with profiling evidence
+   if the potential gain is too small.
+
+## Phase 26. Qualify the backend and publish its measured scope
+
+Run each retained optimization on a second shipped grammar with different
+token shapes. Include a larger prebuild, prefix ambiguity, Unicode, binary
+input and callbacks in qualification. Compare generated source size, release
+text size and clean compile time with the table backend. If a large grammar
+regresses, qualify a generation-time size or eligibility limit against both
+grammars. If the target is still out of reach, publish the observed ratios,
+remaining sampled cost and the straight-line comparison before proposing a
+broader generator rewrite.
+
+## Decision and handoff after each phase
+
+- Build serially on the shared machine. Warm each binary twice and alternate
+  execution order. Record revisions, compiler flags, rounds, byte and token
+  counts, wall and process CPU ratios, dispersion, binary text size and raw
+  sample location. Run candidate vs current Crystal and public candidate vs
+  Rust separately. Keep diagnostic counters out of timed executables.
+- Proposed decision rule: keep an optimization with a repeatable public
+  gain beyond measured run-to-run noise and no reproducible regression on
+  another primary workload. Repeat close calls in a second quiet session.
+  Claim 2× only when each paired public wall ratio is at most 2.0 in both
+  confirmation sessions. Publish checksum-consumer ratios alongside it.
+- For each implementation phase, run focused red/green specs, then
+  `make format`, `make lint`, `make test`, `make test-prebuilt` and
+  `make benchmark-release`. Record results and rejected candidates in the
+  experiment ledger, refresh parity dispositions and the next phase, and
+  commit one qualified feature or experiment at a time.

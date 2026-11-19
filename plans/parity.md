@@ -2,13 +2,16 @@
 
 ## Where we are
 
-- **Current focus** — Phase 21 is complete. A 16-byte entry guard preserved
-  much of the long-identifier gain but slowed the default workload. Keep
-  the current generator and the mixed-length qualification.
-  See [the paired results](performance_experiments.md#phase-21-long-run-self-loop-specialization).
+- **Current focus** — The generated lexer takes 7.44× to 12.46× the Rust
+  time on the three measured workloads. Phase 21 is complete. The
+  [2× performance plan](generated_lexer_performance.md) is ready to implement.
 - **Next up**
-  1. **Phase 22. Generated lexer cursor advancement.** Measure the cost of
-     advancing checked token spans in the public lexer.
+  1. Phase 22. Make the Rust comparison reproducible and measure the headroom
+     of a straight-line Crystal scanner through the public lexer.
+  2. Phase 23. Generate early returns for provably terminal tokens.
+  3. Phase 24. Generate state-local loops for repeating byte classes.
+  4. Phase 25. Optimize the largest measured public cursor or action cost.
+  5. Phase 26. Qualify the backend across grammars and publish the ratios.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
@@ -301,16 +304,11 @@ The alternating mixed input improved by 55–57%, while the default workload
 regressed by 14–20%. Keep the existing generator, mixed benchmark mode,
 and threshold-adjacent boundary coverage.
 
-### Phase 22. Generated lexer cursor advancement
+### Phases 22–26. Generated lexer performance
 
-**Next.** Re-run the public lexer and scanner-only controls on default,
-long and mixed workloads. Profile the public cursor and action path to
-determine the cost of advancing a generated match. If boundary checking
-accounts for a measurable share, test reusing the lexer's cached source
-bytes during validation. Compare the supported String and binary paths,
-including callback bumps, invalid sizes, custom matchers returning invalid
-widths, and UTF-8 boundary errors. Keep the public bump contract and verify
-the release stream against pinned Rust before accepting any measured gain.
+**Planned.** Start with Phase 22 in the [detailed implementation plan](generated_lexer_performance.md).
+It covers the matched Rust benchmark, terminal and repeating-state code
+generation, public cursor costs and cross-grammar qualification.
 
 ## Completed feature phases
 

@@ -207,7 +207,7 @@ LOGOS_BENCH_IDENTIFIER_BYTES=256 \
 
 ## Rust comparison and diagnosis (2026-08-15)
 
-The current target is **within 4x Rust runtime** for the identical benchmark
+The August target was **within 4x Rust runtime** for the identical benchmark
 token set and source, measured on this machine in release mode. The baseline
 was about **69x slower** in that historical comparison, so representation-only micro-optimizations are
 not enough.
@@ -581,7 +581,6 @@ results confirm keeping the existing generator for the default workload.
 
 ## Queue
 
-1. **Generated lexer cursor advancement.** Profile the checked cursor update
-   under [Phase 22](parity.md#phase-22-generated-lexer-cursor-advancement).
-2. Re-profile the long-workload binary after each material winner and retain
-   only improvements confirmed with a longer workload.
+Start with the reproducible Rust workloads and feasibility controls in
+[Phases 22–26](generated_lexer_performance.md). The plan records the November
+vendor ratios, acceptance criteria and the order of scanner and cursor work.
