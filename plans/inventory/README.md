@@ -95,6 +95,11 @@ The Rust extras, custom-error, and brainfuck executables were run against
 the pinned crate. Crystal's one-based extras line numbers remain documented
 in [the parity plan](../parity.md).
 
+The [release benchmark contract](../../benchmarks/verify_release.sh) compares
+prebuilt and vendored lexer input bytes, token spans, errors, counts and
+checksums. Phase 22 extends benchmark evidence for the existing generator
+dispositions. Source and test-tree dispositions are unchanged.
+
 The [package specs](../../spec/logos/package_spec.cr) copy a working-tree
 snapshot, perform a frozen install from cached Git repositories, check the
 lockfile, and build the generator. A separate consumer executes README

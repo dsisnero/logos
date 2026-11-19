@@ -26,12 +26,43 @@ check_count() {
   fi
 }
 
+check_checksum() {
+  local crystal_sum rust_sum
+  crystal_sum=$(LOGOS_BENCH_ROUNDS=1 "$crystal" --checksum "$@")
+  rust_sum=$(LOGOS_BENCH_ROUNDS=1 "$rust" --checksum "$@")
+  if [[ $crystal_sum != "$rust_sum" ]]; then
+    printf 'Checksum mismatch: Crystal %s, Rust %s\n' "$crystal_sum" "$rust_sum" >&2
+    exit 1
+  fi
+}
+
+for source in "${cases[@]}"; do
+  check_checksum "$source"
+done
+
 unset LOGOS_BENCH_IDENTIFIER_BYTES LOGOS_BENCH_MIXED_IDENTIFIER_BYTES
-for binary in "$crystal" "$rust" "$matcher_only"; do
-  check_count "$binary"
+for mode in default long mixed; do
+  (
+    case $mode in
+      long) export LOGOS_BENCH_IDENTIFIER_BYTES=256 ;;
+      mixed) export LOGOS_BENCH_MIXED_IDENTIFIER_BYTES=256 ;;
+    esac
+    for binary in "$crystal" "$rust" "$matcher_only"; do
+      check_count "$binary"
+    done
+    "$crystal" --source > temp/benchmark-crystal.input
+    "$rust" --source > temp/benchmark-rust.input
+    cmp temp/benchmark-crystal.input temp/benchmark-rust.input
+    case $mode in
+      default) expected_bytes=22000 ;;
+      long) expected_bytes=270000 ;;
+      mixed) expected_bytes=146000 ;;
+    esac
+    [[ $(wc -c < temp/benchmark-crystal.input) -eq $expected_bytes ]] || {
+      echo "Wrong $mode benchmark input length" >&2
+      exit 1
+    }
+    check_checksum
+  )
 done
-for binary in "$crystal" "$matcher_only"; do
-  LOGOS_BENCH_IDENTIFIER_BYTES=256 check_count "$binary"
-  LOGOS_BENCH_MIXED_IDENTIFIER_BYTES=256 check_count "$binary"
-done
-printf 'Release token, span, EOF and count contract passed\n'
+printf 'Release input, token, span, EOF, count and checksum contract passed\n'

@@ -579,8 +579,96 @@ long and mixed comparison. The unconditional loop was faster than delayed
 entry in every workload by median paired ratio to baseline. The lower-load
 results confirm keeping the existing generator for the default workload.
 
+## Phase 22. Matched vendor workloads and feasibility control
+
+Baseline Logos `1ab47c2`, vendored Rust Logos v0.16.1 (`c7d40fa`),
+Crystal 1.22.3 / LLVM 23.1.6 and rustc 1.100.0 on arm64 macOS.
+The old release binaries failed the new input contract. Each default
+binary printed the token count when asked for input. The checked-in
+harness now compares the actual input bytes in each mode, checks the
+expected size (22,000, 270,000 or 146,000 bytes), and validates 5,000
+emitted tokens per round. Both public consumers also agree on a rolling
+UInt64 checksum of token identity or error, start and exclusive end over
+each workload and over the exact span fixtures.
+
+Build with `make benchmark-release`. Compare as follows from the repo root:
+
+```sh
+rust=temp/benchmark-rust/release/logos-rust-baseline
+crystal=temp/benchmark-crystal
+python3 benchmarks/compare_pairs.py "$rust" "$crystal" --rounds 6000 --pairs 12
+LOGOS_BENCH_IDENTIFIER_BYTES=256 python3 benchmarks/compare_pairs.py "$rust" "$crystal" --rounds 500 --pairs 12
+LOGOS_BENCH_MIXED_IDENTIFIER_BYTES=256 python3 benchmarks/compare_pairs.py "$rust" "$crystal" --rounds 1000 --pairs 12
+```
+
+Repeat each command with `--checksum`. Start each workload with both width
+variables unset and apply only the indicated override. For longer confirmation
+use 60,000, 11,000 and 18,000 rounds respectively and four alternating pairs
+after two warmups. The timer includes process startup and input construction.
+
+The scratch scanner recognizes this grammar directly over bytes using scalar
+ASCII tests for identifiers, digits and whitespace, direct checks for
+punctuation, and a keyword check after the identifier ends. It returns the
+same pattern IDs through the registered matcher signature. The public lexer,
+cursor checks, skip handling, iterator and timed consumers are shared. The
+control also passed the release span and error fixtures against pinned Rust
+and the runtime oracle. Its public binary had 1,625,332 bytes of Mach-O
+`__text` versus 1,625,992 for the generated baseline.
+
+Times below are warm mean seconds and ratios are medians of paired wall or process CPU times.
+
+| Input | Consumer | Rust s | Generated s | Generated/Rust wall | CPU | Hand-written public s | Hand-written/Rust wall |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Default | count | 0.077 | 0.577 | 7.46× | 7.58× | 0.388 | 5.04× |
+| Default | checksum | 0.136 | 0.601 | 4.40× | 4.45× | 0.430 | 3.12× |
+| Long | count | 0.030 | 0.387 | 12.91× | 13.48× | 0.103 | 3.43× |
+| Long | checksum | 0.033 | 0.389 | 11.73× | 12.18× | 0.105 | 3.18× |
+| Mixed | count | 0.037 | 0.446 | 11.83× | 12.27× | 0.137 | 3.73× |
+| Mixed | checksum | 0.043 | 0.449 | 10.35× | 10.64× | 0.143 | 3.28× |
+
+| Input | Extended generated/Rust count | Extended generated/Rust checksum | Generated scanner s | Hand-written scanner s | Hand-written/generated scanner |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Default | 7.59× | 4.68× | 0.453 | 0.201 | 44.5% |
+| Long | 14.17× | 12.74× | 0.376 | 0.088 | 23.1% |
+| Mixed | 12.69× | 12.08× | 0.404 | 0.103 | 25.4% |
+
+### Where time went
+
+Two-second macOS `sample` profiles of the release count consumer yielded
+the following percentages of main-thread samples at the top of each stack.
+The lexer column includes inlined action handling. Samples do not isolate
+each action within that function.
+
+| Workload and scanner | Samples | Matcher | Token lex method | Cursor bump | Caller |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Default, generated | 1,443 | 65.2% | 25.6% | 5.1% | 4.1% |
+| Default, hand-written | 1,394 | 43.7% | 45.8% | 6.8% | 3.5% |
+| Long, generated | 1,654 | 95.8% | 3.1% | 0.5% | 0.6% |
+| Long, hand-written | 1,589 | 79.5% | 15.7% | 2.0% | 2.8% |
+
+The arm64 disassembly shows dependent class, transition and winner loads
+plus checked index arithmetic in the generated loop. The scalar control's
+identifier loop tests bytes directly. Its public lex method still contains
+an indirect call to the registered matcher and a call to checked bump.
+A sample in that method alone does not attribute cost to either call.
+
+**Decision.** Keep the matched benchmark. Consuming spans and token values
+narrows the gap most on short input. The scalar scanner improves each
+workload, but the public lexer exceeds twice Rust's time on all three.
+Prioritize a state-local bulk identifier loop (Phase 23). Its scalar loop
+control must also be measured on default input, where dispatch and skips
+consume a larger share. Follow with proven terminal returns and a separate
+public-path experiment. Cursor bump alone accounted for 5% of default
+generated samples. The result supplies no prerequisite change for either
+regex shard.
+
+The release builds completed before the paired runs. Raw pairs, individual
+wall and CPU standard deviations, profiler captures, arm64 disassembly and
+the scratch scanner are under `temp/phase22/` on the measurement machine.
+The checked-in release harness reproduces the generated and Rust rows.
+
 ## Queue
 
-Start with the reproducible Rust workloads and feasibility controls in
-[Phases 22–26](generated_lexer_performance.md). The plan records the November
-vendor ratios, acceptance criteria and the order of scanner and cursor work.
+Start [Phase 23](generated_lexer_performance.md#phase-23-generate-state-local-loops-for-repeating-byte-classes)
+with a scalar state-local control, then compare the bulk loop against it and
+the generated baseline with both consumers.

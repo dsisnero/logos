@@ -10,15 +10,15 @@ import subprocess
 import time
 
 
-def measure(binary, rounds):
+def measure(binary, rounds, flags, expected):
     env = dict(os.environ, LOGOS_BENCH_ROUNDS=str(rounds))
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     started = time.perf_counter()
-    count = subprocess.check_output([binary.resolve()], env=env, text=True)
+    output = subprocess.check_output([binary.resolve(), *flags], env=env, text=True)
     elapsed = time.perf_counter() - started
     after = resource.getrusage(resource.RUSAGE_CHILDREN)
-    if count.strip() != str(5_000 * rounds):
-        raise RuntimeError(f"{binary} emitted {count.strip()} tokens")
+    if output.strip() != str(expected):
+        raise RuntimeError(f"{binary} emitted {output.strip()} (expected {expected})")
     cpu = (after.ru_utime - before.ru_utime) + (after.ru_stime - before.ru_stime)
     return {"wall": elapsed, "cpu": cpu}
 
@@ -30,22 +30,36 @@ def main():
     parser.add_argument("--rounds", type=int, default=6000)
     parser.add_argument("--pairs", type=int, default=16)
     parser.add_argument("--output", type=Path, help="save individual timings as JSON")
+    parser.add_argument("--checksum", action="store_true", help="consume token identities and spans")
     args = parser.parse_args()
     if args.rounds < 1 or args.pairs < 2 or args.pairs % 2:
         parser.error("use positive rounds and an even number of pairs")
 
     binaries = {"baseline": args.baseline, "candidate": args.candidate}
+    flags = ["--checksum"] if args.checksum else []
+    expected = 5_000 * args.rounds
+    if args.checksum:
+        env = dict(os.environ, LOGOS_BENCH_ROUNDS="1")
+        reference = int(subprocess.check_output([args.baseline.resolve(), *flags], env=env))
+        expected = (reference * args.rounds) % (1 << 64)
     for _ in range(2):
         for binary in binaries.values():
-            measure(binary, args.rounds)
+            measure(binary, args.rounds, flags, expected)
 
     pairs = []
     for index in range(args.pairs):
         order = binaries if index % 2 == 0 else reversed(binaries)
-        pairs.append({name: measure(binaries[name], args.rounds) for name in order})
+        pairs.append({name: measure(binaries[name], args.rounds, flags, expected) for name in order})
 
     if args.output:
-        args.output.write_text(json.dumps({"rounds": args.rounds, "pairs": pairs}, indent=2) + "\n")
+        report = {
+            "rounds": args.rounds,
+            "consumer": "checksum" if args.checksum else "count",
+            "identifier_bytes": os.environ.get("LOGOS_BENCH_IDENTIFIER_BYTES"),
+            "mixed_identifier_bytes": os.environ.get("LOGOS_BENCH_MIXED_IDENTIFIER_BYTES"),
+            "pairs": pairs,
+        }
+        args.output.write_text(json.dumps(report, indent=2) + "\n")
 
     for metric in ("wall", "cpu"):
         for name in binaries:

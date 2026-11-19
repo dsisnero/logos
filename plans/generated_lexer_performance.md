@@ -1,6 +1,6 @@
 # Bringing the prebuilt Crystal lexer within 2× of Rust
 
-**Planned. Start with Phase 22.** Success means the public, generated Crystal
+**In progress. Phase 22 is complete. Start with Phase 23.** Success means the public, generated Crystal
 lexer takes at most twice the elapsed time of vendored Logos v0.16.1
 (`c7d40fa`) on **each** of the three matched workloads below. This target
 applies to steady-state lexing with the existing API. Runtime regex
@@ -44,6 +44,10 @@ nonmember. These differences motivate the following experiments.
 
 ## Phase 22. Reproducible Rust comparison and feasibility controls
 
+**Complete.** The checked-in harness qualifies all three byte streams and
+both consumers. The fixture-specific scanner passed the same stream contract.
+See [the measured baselines and profiles](performance_experiments.md#phase-22-matched-vendor-workloads-and-feasibility-control).
+
 1. Extend `benchmarks/rust/src/main.rs` to build the same long and mixed
    sources as `benchmarks/benchmark_token.cr`. First add a failing check
    comparing the actual input bytes for each mode. All modes produce the
@@ -72,26 +76,11 @@ nonmember. These differences motivate the following experiments.
 consumers. If even the straight-line scanner misses the budget, record its
 largest measured cost and revise the phase order before building a backend.
 
-## Phase 23. Prove terminal matches and return early
+## Phase 23. Generate state-local loops for repeating byte classes
 
-1. In the generated-matcher specs, compare optimized and checked paths for
-   one-byte punctuation, prefix pairs such as `=` and `==`, keyword/identifier
-   overlap, a failed longer prefix, trailing UTF-8, binary bytes and EOF.
-   Add a generator contract showing an eligible terminal uses the shortcut
-   and an extendible token still uses the checked path.
-2. In `src/logos_codegen.cr`, start with single-winner resolved tables.
-   Infer terminal returns from all byte successors **and EOI**, including the
-   delayed acceptance position. Prove that every continuation yields the same
-   winner and length and cannot yield a later match. Emit the shortcut at
-   eligible token entry branches. Keep the table walker for unproved paths.
-   Derive eligibility from the graph so changing a token declaration changes
-   the emitted code automatically.
-3. Differentially compare match ID, width, miss width and nil at every starting
-   offset on short exhaustive inputs over representative byte classes.
-   Check that the short workload executes fewer transitions, then measure
-   public time. A smaller transition count alone does not qualify the change.
-
-## Phase 24. Generate state-local loops for repeating byte classes
+**Next.** The matcher occupied 96% of long-workload main-thread samples.
+Even the hand-written scalar loop occupied 80%. Prioritize this phase ahead
+of terminal returns. Keep the short-input comparison as a required control.
 
 1. Start with the scalar state-local loop and measure it independently.
    Derive a direct byte-membership table or range test once from the DFA.
@@ -110,12 +99,37 @@ largest measured cost and revise the phase order before building a backend.
    Compare against both the checked scanner and the vendor stream. Time all
    three workloads and record generated text size for a larger grammar.
 
+## Phase 24. Prove terminal matches and return early
+
+1. In the generated-matcher specs, compare optimized and checked paths for
+   one-byte punctuation, prefix pairs such as `=` and `==`, keyword/identifier
+   overlap, a failed longer prefix, trailing UTF-8, binary bytes and EOF.
+   Add a generator contract showing an eligible terminal uses the shortcut
+   and an extendible token still uses the checked path.
+2. In `src/logos_codegen.cr`, start with single-winner resolved tables.
+   Infer terminal returns from all byte successors **and EOI**, including the
+   delayed acceptance position. Prove that every continuation yields the same
+   winner and length and cannot yield a later match. Emit the shortcut at
+   eligible token entry branches. Keep the table walker for unproved paths.
+   Derive eligibility from the graph so changing a token declaration changes
+   the emitted code automatically.
+3. Differentially compare match ID, width, miss width and nil at every starting
+   offset on short exhaustive inputs over representative byte classes.
+   Check that the short workload executes fewer transitions, then measure
+   public time. A smaller transition count alone does not qualify the change.
+
 ## Phase 25. Reduce the measured public lexer cost
 
 Move the original cursor experiment here and re-profile after the scanner
 changes. The previous scanner-only default mean of 0.457 s already exceeded
 the entire 0.156 s public budget. The difference between two benchmark
 drivers is an indication of headroom, not an isolated cursor measurement.
+
+The Phase 22 scalar control took 0.201 s in the default scanner-only driver
+and 0.388 s through the public count consumer. In the public profile, 46%
+of samples landed directly in the lex method and 7% in checked bump.
+Re-measure after the scanner work. Inspect the plain-token and callback-free
+skip paths together, since 4,000 of the 9,000 matches per round are skips.
 
 1. Exercise `src/logos/lexer.cr` and `src/logos/define_macro.cr` through
    ordinary tokens, consecutive skips and the existing callback benchmark.

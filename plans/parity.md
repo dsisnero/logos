@@ -2,24 +2,23 @@
 
 ## Where we are
 
-- **Current focus** — The generated lexer takes 7.44× to 12.46× the Rust
-  time on the three measured workloads. Phase 21 is complete. The
-  [2× performance plan](generated_lexer_performance.md) is ready to implement.
+- **Current focus** — Phase 22 qualified the matched Rust workloads and
+  checksum consumer. A release profile put 96% of long-workload samples in
+  the generated matcher. [Phase 22 results](performance_experiments.md#phase-22-matched-vendor-workloads-and-feasibility-control).
 - **Next up**
-  1. Phase 22. Make the Rust comparison reproducible and measure the headroom
-     of a straight-line Crystal scanner through the public lexer.
-  2. Phase 23. Generate early returns for provably terminal tokens.
-  3. Phase 24. Generate state-local loops for repeating byte classes.
-  4. Phase 25. Optimize the largest measured public cursor or action cost.
-  5. Phase 26. Qualify the backend across grammars and publish the ratios.
+  1. Phase 23. Generate state-local loops for repeating byte classes and
+     qualify default, long and mixed throughput against both consumers.
+  2. Phase 24. Generate early returns for provably terminal tokens.
+  3. Phase 25. Optimize the largest measured public lexer cost.
+  4. Phase 26. Qualify the backend across grammars and publish the ratios.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
   construction, source prebuild, and diagnostic timing.
 - **Gates** — Format, lint, and 313 specs pass. `make test-prebuilt` passes
-  19 specs. The release contract checks default, long and mixed input. Markdown and all
+  19 specs. The release contract compares bytes, spans, errors, counts and checksums. Markdown and all
   inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `test: qualify delayed entry to generated self-loops`.
+- **Last feature commit** — `test: qualify generated lexer performance against Rust`.
 
 ## Scope and verification
 
@@ -306,7 +305,7 @@ and threshold-adjacent boundary coverage.
 
 ### Phases 22–26. Generated lexer performance
 
-**Planned.** Start with Phase 22 in the [detailed implementation plan](generated_lexer_performance.md).
+**In progress.** Phase 22 is complete. Start with Phase 23 in the [detailed implementation plan](generated_lexer_performance.md).
 It covers the matched Rust benchmark, terminal and repeating-state code
 generation, public cursor costs and cross-grammar qualification.
 
