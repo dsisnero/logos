@@ -2,12 +2,13 @@
 
 ## Where we are
 
-- **Current focus** — Phase 19 is complete. Combining rule and callback
-  dispatch showed no consistent release improvement. Keep the current macro
-  and the new [callback benchmark and parity contract](performance_experiments.md#phase-19-generated-winner-to-action-dispatch).
+- **Current focus** — Phase 20 is complete. Four-byte self-loop scanning
+  sped up long identifiers and slowed the default workload. Keep the current
+  generator and the expanded [scanner tests and benchmark evidence](performance_experiments.md#phase-20-generated-dfa-self-loop-fast-path).
 - **Next up**
-  1. **Phase 20. Generated DFA self-loop fast path.** Compare bulk scanning
-     of common repeating states with the current byte-at-a-time scanner.
+  1. **Phase 21. Long-run self-loop specialization.** Measure whether
+     deferring entry to the four-byte loop preserves the long-input gain
+     while keeping default-workload throughput.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
@@ -15,7 +16,7 @@
 - **Gates** — Format, lint, and 313 specs pass. `make test-prebuilt` passes
   19 specs. The release contract checks both workloads. Markdown and all
   inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `test: qualify generated callback dispatch`.
+- **Last feature commit** — `test: qualify generated DFA self-loop scanning`.
 
 ## Scope and verification
 
@@ -286,14 +287,23 @@ remain executable.
 
 ### Phase 20. Generated DFA self-loop fast path
 
-**Next.** Examine the pinned Rust generator's unrolled loops and identify
-resolved DFA states whose repeating byte classes can be scanned in bulk.
-Keep the first experiment to a single guard or loop strategy, with a checked
-tail at EOF. Verify delayed acceptance, final dead transitions, nonzero
-offsets, byte sources and UTF-8 error spans against the checked scanner.
-Compare scanner-only and public lexer release times on both default and
-long identifiers. Measure emitted code size and keep a change only with a
-repeatable gain and passing release parity.
+**Complete, candidate rejected.** The four-byte loop passed release parity
+and cut median paired public lexer time by 67.3% for 256-byte identifiers.
+The default workload took 15.3% longer. The checked scanner remains the
+baseline. Tests exercise each block exit position, delayed matches, EOF,
+nonzero offsets and repeated binary bytes.
+
+### Phase 21. Long-run self-loop specialization
+
+**Next.** Reuse the Phase 20 four-byte self-loop candidate and compare a
+single delayed-entry guard against the baseline. Choose the guard from the
+token length already consumed or from a verified run of repeating bytes.
+Keep short tokens on the normal scanner wherever possible. Re-run the
+default and 256-byte public and scanner benchmarks, then check a mixed
+workload containing both lengths to detect a distribution-specific win.
+Verify the same exact block-exit, failed-prefix, EOF, binary and UTF-8
+cases. Keep the candidate only if the default scan is within measurement
+noise and the long-run improvement persists.
 
 ## Completed feature phases
 

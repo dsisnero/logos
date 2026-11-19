@@ -59,6 +59,12 @@ require "../spec_helper"
       resolved.should contain("WINNERS.unsafe_fetch")
       checked.should_not contain("unsafe_fetch")
 
+      binary = JSON.parse(<<-'JSON').as_a
+        [{"kind":"regex","pattern":"[\\x80-\\xFF]+","variant":"HighBytes"}]
+        JSON
+      binary_resolved = Logos::Codegen.emit_matcher(binary, subpatterns, false, "ResolvedBinaryRun", resolve_priorities: true)
+      binary_checked = Logos::Codegen.emit_matcher(binary, subpatterns, false, "CheckedBinaryRun")
+
       root = File.expand_path("../..", __DIR__)
       directory = File.join(root, "temp")
       FileUtils.mkdir_p(directory)
@@ -67,6 +73,8 @@ require "../spec_helper"
         file.puts %q(require "../src/logos")
         file.puts resolved
         file.puts checked
+        file.puts binary_resolved
+        file.puts binary_checked
         file.puts <<-'CRYSTAL'
           resolved = Logos.generated_matcher?("ResolvedByteCheck") || raise "missing resolved matcher"
           checked = Logos.generated_matcher?("CheckedByteCheck") || raise "missing checked matcher"
@@ -83,6 +91,27 @@ require "../spec_helper"
           raise "lost anchored match at EOF" unless resolved.call("!a".to_slice, 1) == line_end
           raise "treated final dead byte as EOF" unless resolved.call("!a!".to_slice, 1) == Logos::GeneratedMiss.new(1)
           raise "wrong partial UTF-8 span at offset" unless resolved.call("!é".to_slice, 1) == Logos::GeneratedMiss.new(2)
+          # Exercise each lane of a four-byte repeating run, including when
+          # the first byte that exits it is invalid UTF-8 or the final byte.
+          13.times do |size|
+            run = "p" * (size + 5)
+            short_run = {run.bytesize, Regex::Automata::PatternID.new(3)}
+            long_run = {run.bytesize + 6, Regex::Automata::PatternID.new(4)}
+            {"", "!", "é", String.new(Bytes[0xff]), "qqqqq"}.each do |suffix|
+              input = ("!" + run + suffix).to_slice
+              raise "lost short run at nonzero offset" unless resolved.call(input, 1) == short_run
+            end
+            input = ("!" + run + "qqqqqr").to_slice
+            raise "lost later acceptance after multiple repeating states" unless resolved.call(input, 1) == long_run
+          end
+          binary_resolved = Logos.generated_matcher?("ResolvedBinaryRun") || raise "missing resolved binary matcher"
+          binary_checked = Logos.generated_matcher?("CheckedBinaryRun") || raise "missing checked binary matcher"
+          bytes = Bytes.new(19) { |i| i == 0 || i == 18 ? 0_u8 : (128 + i).to_u8 }
+          {bytes, bytes[0, 18]}.each do |source|
+            expected = {17, Regex::Automata::PatternID.new(0)}
+            raise "incorrect binary run" unless binary_resolved.call(source, 1) == expected
+            raise "binary scanner differs" unless binary_resolved.call(source, 1) == binary_checked.call(source, 1)
+          end
           256.times do |byte|
             ["a", "é", "a\n", "éx"].each do |prefix|
               input = (prefix + String.new(Bytes[byte.to_u8])).to_slice

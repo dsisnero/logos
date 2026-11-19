@@ -492,11 +492,42 @@ because the callback workload had no repeatable timing benefit. Retain the
 callback benchmark, exact Crystal and Rust stream contracts, and the existing
 macro implementation.
 
+## Phase 20. Generated DFA self-loop fast path
+
+Baseline `cefa219`, Crystal 1.22.3. The pinned Rust generator in
+`logos_rust/logos-codegen/src/generator/fast_loop.rs` checks a full block
+before running unrolled byte membership tests. The Crystal candidate
+emitted a UInt64 class mask for each live DFA row with a self-loop, for
+resolved tables with at most 64 classes. After a byte transitioned back
+to the same state, it tested four checked bytes at a time. If any class
+exited the row, the ordinary scanner processed that block. The loop recorded
+the delayed winner at the last consumed position. The generic scanner
+remained the differential control.
+
+Build each revision with `make benchmark-release`. Save the public and
+scanner-only executables, then run `benchmarks/compare_pairs.py` with
+`--rounds 6000 --pairs 12` for the default input. For the second workload use
+`LOGOS_BENCH_IDENTIFIER_BYTES=256` and `--rounds 500 --pairs 12`.
+Each comparison used two warmups per executable on the busy shared machine.
+Wall and CPU results agreed on direction for both workloads.
+
+| Workload | Path | Baseline wall s, mean ± SD | Candidate wall s, mean ± SD | Median paired wall change | Wall wins | Median paired CPU change |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Default | Public lexer | 1.759 ± 0.168 | 2.005 ± 0.223 | +15.3% | 1/12 | +14.1% |
+| Default | Scanner | 1.190 ± 0.095 | 1.366 ± 0.087 | +15.0% | 1/12 | +14.5% |
+| 256-byte identifier | Public lexer | 0.788 ± 0.052 | 0.259 ± 0.019 | −67.3% | 12/12 | −67.1% |
+| 256-byte identifier | Scanner | 0.706 ± 0.011 | 0.221 ± 0.006 | −68.6% | 12/12 | −68.9% |
+
+The Mach-O `__text` section grew by 508 bytes in the public lexer and
+484 bytes in the scanner. Both builds passed the pinned Rust release
+contract and the expanded differential specs. Reject unconditional entry
+because of the default-workload regression. Keep the boundary coverage and
+test delayed entry as a separate phase.
+
 ## Queue
 
-1. **Generated DFA self-loop fast path.** Compare bulk scanning of repeating
-   byte classes against the current checked-input scanner under
-   [Phase 20](parity.md#phase-20-generated-dfa-self-loop-fast-path).
+1. **Long-run self-loop specialization.** Test a delayed-entry guard against the
+   existing scanner under [Phase 21](parity.md#phase-21-long-run-self-loop-specialization).
 2. **Separate iterator/result overhead:** add an internal token-count benchmark
    that drives the generated matcher directly and compare it with `Lexer#next`.
    This quantifies the remaining Crystal abstraction cost after direct dispatch.
