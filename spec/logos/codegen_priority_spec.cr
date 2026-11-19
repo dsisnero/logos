@@ -93,8 +93,8 @@ require "../spec_helper"
           raise "wrong partial UTF-8 span at offset" unless resolved.call("!é".to_slice, 1) == Logos::GeneratedMiss.new(2)
           # Exercise each lane of a four-byte repeating run, including when
           # the first byte that exits it is invalid UTF-8 or the final byte.
-          13.times do |size|
-            run = "p" * (size + 5)
+          (5..26).each do |size|
+            run = "p" * size
             short_run = {run.bytesize, Regex::Automata::PatternID.new(3)}
             long_run = {run.bytesize + 6, Regex::Automata::PatternID.new(4)}
             {"", "!", "é", String.new(Bytes[0xff]), "qqqqq"}.each do |suffix|
@@ -106,11 +106,13 @@ require "../spec_helper"
           end
           binary_resolved = Logos.generated_matcher?("ResolvedBinaryRun") || raise "missing resolved binary matcher"
           binary_checked = Logos.generated_matcher?("CheckedBinaryRun") || raise "missing checked binary matcher"
-          bytes = Bytes.new(19) { |i| i == 0 || i == 18 ? 0_u8 : (128 + i).to_u8 }
-          {bytes, bytes[0, 18]}.each do |source|
-            expected = {17, Regex::Automata::PatternID.new(0)}
-            raise "incorrect binary run" unless binary_resolved.call(source, 1) == expected
-            raise "binary scanner differs" unless binary_resolved.call(source, 1) == binary_checked.call(source, 1)
+          {17, 33}.each do |width|
+            bytes = Bytes.new(width + 2) { |i| i == 0 || i == width + 1 ? 0_u8 : (128 + i).to_u8 }
+            {bytes, bytes[0, width + 1]}.each do |source|
+              expected = {width, Regex::Automata::PatternID.new(0)}
+              raise "incorrect binary run" unless binary_resolved.call(source, 1) == expected
+              raise "binary scanner differs" unless binary_resolved.call(source, 1) == binary_checked.call(source, 1)
+            end
           end
           256.times do |byte|
             ["a", "é", "a\n", "éx"].each do |prefix|

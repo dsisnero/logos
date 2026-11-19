@@ -524,12 +524,64 @@ contract and the expanded differential specs. Reject unconditional entry
 because of the default-workload regression. Keep the boundary coverage and
 test delayed entry as a separate phase.
 
+## Phase 21. Long-run self-loop specialization
+
+Baseline `80b84b8`, Crystal 1.22.3. The candidate reused the Phase 20
+four-byte loop with one entry condition. At least 16 bytes of the current
+token must already have been consumed when the scanner observes a self-loop.
+Both versions passed the expanded differential checks and the pinned Rust
+release contract, including a mixed-length span stream. The Rust reference
+is `logos_rust/logos-codegen/src/generator/fast_loop.rs` at `c7d40fa`.
+
+Build the baseline and candidate with `make benchmark-release`, using the
+same benchmark inputs on both. Compare each pair of public and scanner
+executables with `benchmarks/compare_pairs.py --pairs 12`. Use 6,000 rounds
+for default input, 500 rounds with `LOGOS_BENCH_IDENTIFIER_BYTES=256`, and
+1,000 rounds with `LOGOS_BENCH_MIXED_IDENTIFIER_BYTES=256`. Mixed input
+alternates the original eight-byte identifier with the 256-byte identifier,
+keeping 1,000 lines and 5,000 emitted tokens per round. Each comparison
+used two warmups per executable. Wall and CPU directions agreed on the
+shared machine.
+
+| Workload | Path | Baseline wall s, mean ± SD | Candidate wall s, mean ± SD | Median paired wall change | Wall wins | Median paired CPU change |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Default | Public lexer | 0.582 ± 0.004 | 0.661 ± 0.005 | +13.7% | 0/12 | +13.7% |
+| Default | Scanner | 0.456 ± 0.002 | 0.549 ± 0.003 | +20.3% | 0/12 | +20.4% |
+| 256-byte identifier | Public lexer | 0.392 ± 0.002 | 0.140 ± 0.001 | −64.4% | 12/12 | −64.6% |
+| 256-byte identifier | Scanner | 0.378 ± 0.005 | 0.128 ± 0.001 | −66.3% | 12/12 | −66.5% |
+| Alternating lengths | Public lexer | 0.448 ± 0.002 | 0.203 ± 0.005 | −55.0% | 12/12 | −55.1% |
+| Alternating lengths | Scanner | 0.425 ± 0.024 | 0.190 ± 0.026 | −57.3% | 12/12 | −57.4% |
+
+The Mach-O `__text` section grew by 484 bytes in the public lexer and
+460 bytes in the scanner. Reject the guard because the default input
+regressed in every pair despite taking the normal scan path. Retain the
+mixed workload and expand the release and differential contracts.
+
+### Phases 20 and 21 lower-load rerun
+
+Rebuilt the baseline, unconditional loop, and 16-byte delayed loop with
+the same harness on November 19, 2026. Each measured round ran all three
+binaries. Each of their six execution orders ran twice, after two warmups
+per binary. Builds finished before timing. Round counts, identifier widths,
+and token count validation matched the initial Phase 21 comparisons.
+
+| Workload | Path | Fresh baseline wall s, mean ± SD | Phase 20 mean wall s | Phase 20 paired change | Phase 21 mean wall s | Phase 21 paired change |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Default | Public lexer | 0.578 ± 0.002 | 0.631 | +9.3% | 0.658 | +13.8% |
+| Default | Scanner | 0.457 ± 0.011 | 0.529 | +16.4% | 0.545 | +20.0% |
+| 256-byte identifier | Public lexer | 0.391 ± 0.002 | 0.109 | −72.1% | 0.139 | −64.6% |
+| 256-byte identifier | Scanner | 0.376 ± 0.001 | 0.099 | −73.7% | 0.128 | −66.1% |
+| Alternating lengths | Public lexer | 0.448 ± 0.002 | 0.166 | −63.0% | 0.202 | −55.1% |
+| Alternating lengths | Scanner | 0.417 ± 0.002 | 0.149 | −64.9% | 0.178 | −57.2% |
+
+Both candidates lost every default wall and CPU comparison and won every
+long and mixed comparison. The unconditional loop was faster than delayed
+entry in every workload by median paired ratio to baseline. The lower-load
+results confirm keeping the existing generator for the default workload.
+
 ## Queue
 
-1. **Long-run self-loop specialization.** Test a delayed-entry guard against the
-   existing scanner under [Phase 21](parity.md#phase-21-long-run-self-loop-specialization).
-2. **Separate iterator/result overhead:** add an internal token-count benchmark
-   that drives the generated matcher directly and compare it with `Lexer#next`.
-   This quantifies the remaining Crystal abstraction cost after direct dispatch.
-3. Re-profile the long-workload binary after each material winner and retain
+1. **Generated lexer cursor advancement.** Profile the checked cursor update
+   under [Phase 22](parity.md#phase-22-generated-lexer-cursor-advancement).
+2. Re-profile the long-workload binary after each material winner and retain
    only improvements confirmed with a longer workload.

@@ -13,14 +13,15 @@ end
 
 define_benchmark_token(BenchmarkToken)
 
-# Use longer identifiers to exercise repeated accepting transitions while
-# retaining the same token count and whitespace per round.
+# Keep 1,000 lines per round. A mixed workload alternates the original line
+# with a long identifier so short and long runs share the same scan.
 def benchmark_source : String
   line = {{ read_file(__DIR__ + "/lexer_compare_input.txt") }}
-  identifier_bytes = ENV["LOGOS_BENCH_IDENTIFIER_BYTES"]?.try(&.to_i)
-  if identifier_bytes
-    raise "LOGOS_BENCH_IDENTIFIER_BYTES must be positive" unless identifier_bytes > 0
-    line = line.sub("variable", "x" * identifier_bytes)
-  end
-  line * 1_000
+  mixed_bytes = ENV["LOGOS_BENCH_MIXED_IDENTIFIER_BYTES"]?
+  identifier_bytes = (mixed_bytes || ENV["LOGOS_BENCH_IDENTIFIER_BYTES"]?).try(&.to_i)
+  return line * 1_000 unless identifier_bytes
+  raise "identifier width must be positive" unless identifier_bytes > 0
+
+  long_line = line.sub("variable", "x" * identifier_bytes)
+  mixed_bytes ? (line + long_line) * 500 : long_line * 1_000
 end

@@ -2,21 +2,21 @@
 
 ## Where we are
 
-- **Current focus** — Phase 20 is complete. Four-byte self-loop scanning
-  sped up long identifiers and slowed the default workload. Keep the current
-  generator and the expanded [scanner tests and benchmark evidence](performance_experiments.md#phase-20-generated-dfa-self-loop-fast-path).
+- **Current focus** — Phase 21 is complete. A 16-byte entry guard preserved
+  much of the long-identifier gain but slowed the default workload. Keep
+  the current generator and the mixed-length qualification.
+  See [the paired results](performance_experiments.md#phase-21-long-run-self-loop-specialization).
 - **Next up**
-  1. **Phase 21. Long-run self-loop specialization.** Measure whether
-     deferring entry to the four-byte loop preserves the long-input gain
-     while keeping default-workload throughput.
+  1. **Phase 22. Generated lexer cursor advancement.** Measure the cost of
+     advancing checked token spans in the public lexer.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
   construction, source prebuild, and diagnostic timing.
 - **Gates** — Format, lint, and 313 specs pass. `make test-prebuilt` passes
-  19 specs. The release contract checks both workloads. Markdown and all
+  19 specs. The release contract checks default, long and mixed input. Markdown and all
   inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `test: qualify generated DFA self-loop scanning`.
+- **Last feature commit** — `test: qualify delayed entry to generated self-loops`.
 
 ## Scope and verification
 
@@ -295,15 +295,22 @@ nonzero offsets and repeated binary bytes.
 
 ### Phase 21. Long-run self-loop specialization
 
-**Next.** Reuse the Phase 20 four-byte self-loop candidate and compare a
-single delayed-entry guard against the baseline. Choose the guard from the
-token length already consumed or from a verified run of repeating bytes.
-Keep short tokens on the normal scanner wherever possible. Re-run the
-default and 256-byte public and scanner benchmarks, then check a mixed
-workload containing both lengths to detect a distribution-specific win.
-Verify the same exact block-exit, failed-prefix, EOF, binary and UTF-8
-cases. Keep the candidate only if the default scan is within measurement
-noise and the long-run improvement persists.
+**Complete, candidate rejected.** Waiting until 16 bytes had already
+been consumed preserved a 64–66% wall-time reduction on long identifiers.
+The alternating mixed input improved by 55–57%, while the default workload
+regressed by 14–20%. Keep the existing generator, mixed benchmark mode,
+and threshold-adjacent boundary coverage.
+
+### Phase 22. Generated lexer cursor advancement
+
+**Next.** Re-run the public lexer and scanner-only controls on default,
+long and mixed workloads. Profile the public cursor and action path to
+determine the cost of advancing a generated match. If boundary checking
+accounts for a measurable share, test reusing the lexer's cached source
+bytes during validation. Compare the supported String and binary paths,
+including callback bumps, invalid sizes, custom matchers returning invalid
+widths, and UTF-8 boundary errors. Keep the public bump contract and verify
+the release stream against pinned Rust before accepting any measured gain.
 
 ## Completed feature phases
 
