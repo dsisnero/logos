@@ -423,22 +423,48 @@ after the first token reported 1,088 bytes of PikeVM scratch in total,
 excluding object and hash overhead. Longer-lived cursors can retain scratch
 for each distinct rule encountered until the cursor is collected.
 
+## Phase 18. Runtime winner selection
+
+Baseline `23f6315`, Crystal 1.22.3. Both runtime declarations now choose the
+winner while verifying DFA candidates. Ties at the current highest priority
+share the existing ambiguity check. The pinned Rust graph selects the
+highest-priority accepting leaves in `logos_rust/logos-codegen/src/graph/mod.rs`.
+Crystal preserves its documented declaration-order fallback for implicit
+ties between distinct variants.
+
+Build the same `benchmarks/runtime_winner.cr` at each revision with
+`crystal build --release benchmarks/runtime_winner.cr -o temp/runtime-winner`.
+Run `temp/runtime-winner API MODE 32000` using `dsl` or `annotated` and
+`single`, `overlap` or `tie`. Each process warms the matcher and verifies
+every emitted token and byte span. Values are medians from nine alternating
+pairs after one discarded pair. Tests and timings ran on a busy shared machine.
+Other processes could affect elapsed times. MB denotes decimal megabytes allocated.
+
+| API | Candidates | Baseline ms | Winner ms | Baseline MB | Winner MB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| DSL | Single | 9.05 | 8.19 | 13.31 | 11.77 |
+| DSL | Overlap | 14.83 | 15.50 | 23.55 | 22.01 |
+| DSL | Tie | 19.67 | 17.66 | 26.62 | 25.09 |
+| Annotated | Single | 13.19 | 10.39 | 14.85 | 11.77 |
+| Annotated | Overlap | 24.24 | 20.92 | 25.09 | 22.01 |
+| Annotated | Tie | 34.12 | 31.62 | 26.63 | 25.09 |
+
+The DSL overlap timing warranted a longer comparison. At 320,000 tokens,
+ten alternating pairs after two warmup pairs measured 138.49 ms baseline
+and 138.34 ms candidate. Median paired time rose 0.3%, with five wins in ten
+pairs. Keep the change for the allocation reduction across all six cases
+and lower median time in the other five.
+
 ## Queue
 
-1. **Runtime winner selection.** Measure candidate array allocation in both
-   declaration styles and qualify single, overlapping and tied rules under
-   [Phase 18](parity.md#phase-18-runtime-winner-selection).
-2. **Generated direct leaf dispatch (candidate after measurement):** extend the manifest
-   with variants, skip flags, priorities, and callback eligibility; generate a
-   matcher that returns the token/skip action directly, bypassing pattern-ID
-   arrays, priority scans, and per-token metadata arrays. First prove plain
-   token/regex/skip parity, then callbacks and errors.
-3. **Generated state-specialized control flow:** emit range-compressed `case`
+1. **Generated winner-to-action dispatch.** Measure per-rule callback dispatch
+   and code size under [Phase 19](parity.md#phase-19-generated-winner-to-action-dispatch).
+2. **Generated state-specialized control flow:** emit range-compressed `case`
    dispatch or direct state functions for the manifest DFA, retaining compact
    tables only when they benchmark faster. Add a self-loop bulk scan for common
    identifier, whitespace, and integer states, modeled on Rust's unrolled loop.
-4. **Separate iterator/result overhead:** add an internal token-count benchmark
+3. **Separate iterator/result overhead:** add an internal token-count benchmark
    that drives the generated matcher directly and compare it with `Lexer#next`.
    This quantifies the remaining Crystal abstraction cost after direct dispatch.
-5. Re-profile the long-workload binary after each material winner and retain
+4. Re-profile the long-workload binary after each material winner and retain
    only improvements confirmed with a longer workload.

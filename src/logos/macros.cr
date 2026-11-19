@@ -370,16 +370,10 @@ macro logos_derive(type)
       pattern_priority = compiled[:pattern_priority]
       pattern_priority_explicit = compiled[:pattern_priority_explicit]
 
-      match = lexer.find_exact_match_at_start(dfa, pattern_dfas)
+      match = lexer.find_runtime_winner(dfa, pattern_dfas, pattern_priority, pattern_priority_explicit, pattern_to_variant)
 
       if match
-        end_pos, pattern_ids = match
-        highest_priority = pattern_ids.max_of { |id| pattern_priority[id.to_i] }
-        highest_priority_ids = pattern_ids.select { |id| pattern_priority[id.to_i] == highest_priority }
-        if ::Logos::Pattern.ambiguous_winners?(highest_priority_ids, pattern_priority_explicit, pattern_to_variant)
-          raise "Patterns with priority #{highest_priority} can match simultaneously."
-        end
-        pattern_id = highest_priority_ids.first
+        end_pos, pattern_id = match
         variant = pattern_to_variant[pattern_id.to_i]
         is_skip = pattern_is_skip[pattern_id.to_i]
         emitted_variant = variant

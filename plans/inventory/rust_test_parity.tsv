@@ -81,8 +81,8 @@ tests/tests/edgecase.rs::test::maybe_in_loop::test_maybe_in_a_loop	ported	spec/l
 tests/tests/edgecase.rs::test::merging_asymmetric_loops::must_compile	ported	spec/logos/edgecase_spec.cr	Compiles the two upstream patterns and checks operator and skip behavior against Rust.
 tests/tests/edgecase.rs::test::naming_collision::must_compile	ported	spec/logos/edgecase_spec.cr	Declares all four upstream shadowing types and checks token and error results and spans.
 tests/tests/edgecase.rs::test::numbers::numbers	ported	spec/logos/edgecase_spec.cr	Checks the six upstream number formats with slices and spans.
-tests/tests/edgecase.rs::test::priority_disambiguate_1::priority_abc	ported	spec/logos/edgecase_spec.cr	Checks the exact upstream token order with explicit priority for Abc.
-tests/tests/edgecase.rs::test::priority_disambiguate_2::priority_cbd	ported	spec/logos/edgecase_spec.cr	Checks the exact upstream token order with explicit priority for Cde.
+tests/tests/edgecase.rs::test::priority_disambiguate_1::priority_abc	ported	spec/logos/edgecase_spec.cr, spec/logos/matcher_priority_spec.cr	Checks the exact upstream token order with explicit priority for Abc.
+tests/tests/edgecase.rs::test::priority_disambiguate_2::priority_cbd	ported	spec/logos/edgecase_spec.cr, spec/logos/matcher_priority_spec.cr	Checks the exact upstream token order with explicit priority for Cde.
 tests/tests/edgecase.rs::test::trivia::abcdef_trivia	ported	spec/logos/edgecase_spec.cr	Checks skipped alphabetic trivia, numbers, and errors with spans.
 tests/tests/edgecase.rs::test::type_params::substitute_type_params	intentional_divergence	spec/logos/callbacks_spec.cr, docs/enum_payload_parity.md	Rust derives over type parameters on enum variants. Crystal uses a non-generic enum and typed result payloads.
 tests/tests/edgecase.rs::test::unicode_error_split::test	ported	spec/logos/edgecase_spec.cr, spec/logos/error_recovery_spec.cr, benchmarks/verify_release.sh	Checks that an unmatched emoji produces one four-byte error, including after earlier multibyte errors at nonzero offsets.

@@ -474,7 +474,7 @@ module Logos
           pattern_is_skip = compiled[:pattern_is_skip]
           pattern_priority = compiled[:pattern_priority]
           pattern_priority_explicit = compiled[:pattern_priority_explicit]
-          match = __lexer.find_exact_match_at_start(dfa, pattern_dfas)
+          match = __lexer.find_runtime_winner(dfa, pattern_dfas, pattern_priority, pattern_priority_explicit, pattern_to_variant)
         end
 
         # DEBUG

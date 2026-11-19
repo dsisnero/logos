@@ -314,6 +314,30 @@ module Logos
       matches.select { |id| priorities[id.to_i] == best }
     end
 
+    # Select among exact runtime matches in DFA order. A higher priority
+    # supersedes earlier ties, so ambiguity is checked after verification.
+    def self.runtime_winner(ids : Array(::Regex::Automata::PatternID), priorities : Array(Int32), explicit : Array(Bool), variants : Array(T), &) : ::Regex::Automata::PatternID? forall T
+      selected = nil
+      best = Int32::MIN
+      ties = nil
+      ids.each do |id|
+        next unless yield id
+
+        priority = priorities[id.to_i]
+        if selected.nil? || priority > best
+          selected = id
+          best = priority
+          ties = nil
+        elsif priority == best
+          (ties ||= [selected]) << id
+        end
+      end
+      if ties && ambiguous_winners?(ties, explicit, variants)
+        raise "Patterns with priority #{best} can match simultaneously."
+      end
+      selected
+    end
+
     # Keep declaration-order fallback for legacy implicit ties between
     # distinct variants. Duplicate rules for one variant are ambiguous.
     def self.ambiguous_winners?(winners : Array(::Regex::Automata::PatternID), explicit : Array(Bool), variants : Array(T)) : Bool forall T

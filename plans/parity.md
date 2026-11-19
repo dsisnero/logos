@@ -2,22 +2,20 @@
 
 ## Where we are
 
-- **Current focus** — Phase 17 is complete. Both runtime macro entry points
-  reuse a verifier cache per encountered PikeVM on each lexer. Measurements
-  cover one candidate, overlapping candidates, and single-token cursors.
-  See [the performance ledger](performance_experiments.md#phase-17-runtime-pikevm-cache-reuse).
+- **Current focus** — Phase 18 is complete. Both runtime declaration styles
+  select the highest-priority exact match during verification. Allocation
+  fell in all six [release comparisons](performance_experiments.md#phase-18-runtime-winner-selection).
 - **Next up**
-  1. **Phase 18. Runtime winner selection.** Measure the temporary candidate
-     arrays created after exact verification and compare both macro entry
-     points on single, overlapping and tied rules.
+  1. **Phase 19. Generated winner-to-action dispatch.** Measure whether a
+     single per-rule dispatch improves callback-heavy generated lexers.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
   construction, source prebuild, and diagnostic timing.
-- **Gates** — Format, lint, and 312 specs pass. `make test-prebuilt` passes
+- **Gates** — Format, lint, and 313 specs pass. `make test-prebuilt` passes
   18 specs. The release contract checks both workloads. Markdown and all
   inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `perf: reuse runtime verifier caches per lexer`.
+- **Last feature commit** — `perf: select runtime winners during prefix verification`.
 
 ## Scope and verification
 
@@ -273,14 +271,21 @@ lexing and interleaved cursors.
 
 ### Phase 18. Runtime winner selection
 
-**Next.** The verifier returns a new candidate array even when one pattern
-matches. The annotation macro then constructs a highest-priority array,
-while the DSL already handles a single winner directly in its dispatch.
-Measure allocations and elapsed time for both declarations. Start with the
-Phase 17 single and overlapping rules, then cover tied priorities, ambiguous
-rules, skips, callbacks and a failed exact-prefix check. Reuse existing
-priority logic where equivalent. Keep a change only with matching token
-streams and a release improvement over the Phase 17 baseline.
+**Complete.** Both declarations select directly from verified candidates.
+Equal priorities retain DFA order and the existing ambiguity checks. A later
+higher-priority exact match supersedes earlier ties. The release benchmark
+checks every emitted token and span on single, overlapping and tied rules.
+
+### Phase 19. Generated winner-to-action dispatch
+
+**Next.** The resolved matcher already returns a single pattern ID, and the
+DSL maps it to a variant and skip flag. Callback-enabled declarations then
+dispatch on that ID again. Compare the two dispatches with one rule-specific
+action on a callback-heavy release workload, alongside the existing plain
+lexer control. Verify skips, payloads, callback errors, and callback-driven
+cursor movement against runtime and pinned Rust fixtures. Preserve strict
+binding validation and deferred priority ties. Measure generated code size
+as well as throughput before accepting the change.
 
 ## Completed feature phases
 

@@ -131,32 +131,17 @@ module Logos
     end
 
     # :nodoc:
-    def find_exact_match_at_start(dfa : ::Regex::Automata::DFA::DFA, pattern_dfas : Array(::Regex::Automata::NFA::PikeVM)) : Tuple(Int32, Array(::Regex::Automata::PatternID))?
+    def find_runtime_winner(dfa : ::Regex::Automata::DFA::DFA, pattern_dfas : Array(::Regex::Automata::NFA::PikeVM), priorities : Array(Int32), explicit : Array(Bool), variants : Array(T)) : Tuple(Int32, ::Regex::Automata::PatternID)? forall T
       input = remainder_bytes
       match = dfa.find_longest_match_at_start(input)
-      return nil unless match
+      return unless match
+      end_pos, ids = match
+      return unless end_pos > 0
 
-      end_pos, pattern_ids = match
-      return nil if end_pos <= 0
-
-      if pattern_ids.empty?
-        nil
-      elsif pattern_ids.size == 1
-        pid = pattern_ids.first
-        vm = pattern_dfas[pid.to_i]
-        if prefix_matches_exactly?(vm, input, end_pos)
-          {end_pos, [pid]}
-        end
-      else
-        exact_pattern_ids = [] of ::Regex::Automata::PatternID
-        pattern_ids.each do |pid|
-          vm = pattern_dfas[pid.to_i]
-          if prefix_matches_exactly?(vm, input, end_pos)
-            exact_pattern_ids << pid
-          end
-        end
-        exact_pattern_ids.empty? ? nil : {end_pos, exact_pattern_ids}
+      winner = ::Logos::Pattern.runtime_winner(ids, priorities, explicit, variants) do |id|
+        prefix_matches_exactly?(pattern_dfas[id.to_i], input, end_pos)
       end
+      {end_pos, winner} if winner
     end
 
     # Byte offset where the next token match begins. Generated matchers use

@@ -61,6 +61,19 @@ module Logos::Spec::MatcherPriority
   end
 
   describe "matcher priority" do
+    it "selects the highest verified priority and checks ambiguity only among surviving winners" do
+      ids = (0...4).map { |id| ::Regex::Automata::PatternID.new(id) }
+      priorities = [1, 1, 3, 4]
+      explicit = [true, true, false, false]
+      variants = [:Same, :Same, :Middle, :High]
+      Logos::Pattern.runtime_winner(ids, priorities, explicit, variants) { |id| id != ids[3] }.should eq(ids[2])
+      Logos::Pattern.runtime_winner(ids, priorities, explicit, variants) { false }.should be_nil
+      expect_raises(Exception, /priority 1/) do
+        Logos::Pattern.runtime_winner(ids, priorities, explicit, variants) { |id| id.to_i < 2 }
+      end
+      Logos::Pattern.runtime_winner(ids, [1, 1, 1, 1], [false] * 4, [:A, :B, :C, :D]) { true }.should eq(ids.first)
+    end
+
     it "preserves Rust's low-priority fallback skip behavior in both declaration APIs" do
       Logos::Spec::MatcherPriority.stream(SkipPriority.lexer(INPUT)).should eq(EXPECTED)
       Logos::Spec::MatcherPriority.stream(AnnotatedSkipPriority.lexer(INPUT)).should eq(EXPECTED)
