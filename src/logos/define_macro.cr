@@ -445,12 +445,10 @@ module Logos
 
       def self.lex(__lexer : ::Logos::Lexer(self, {{ source_type }}, {{ extras_type }}, {{ error_type }})) : ::Logos::Result(self, {{ error_type }})?
         registration = @@generated_matcher_slot.registration
-        generated_prefix = nil
         if registration
           if (binding = registration.binding) && !binding.same?(@@validated_generated_binding)
             validate_generated_binding(binding)
           end
-          pattern_prefix_dfas = @@empty_pattern_prefix_dfas
           generated_result = registration.matcher.call(
             {% if utf8_flag %}
               __lexer.source_bytes,
@@ -459,6 +457,38 @@ module Logos
             {% end %}
             __lexer.offset
           )
+          # Handle plain resolved rules before entering priority, diagnostic
+          # and callback handling. The matcher has already consumed its one
+          # call for this offset, including when a callback needs the result.
+          {% if all_defs.any? { |item| !item[:callback] } %}
+            if !@@debug_enabled && generated_result.is_a?(Tuple)
+              width, id = generated_result
+              if id.is_a?(::Regex::Automata::PatternID)
+                case id.to_i
+                {% for item, index in all_defs %}
+                  {% unless item[:callback] %}
+                  when {{ index }}
+                    __lexer.bump(width)
+                    {% if item[:skip] %}
+                      return nil
+                    {% else %}
+                      return ::Logos::Result(self, {{ error_type }}).ok({{ item[:variant] }})
+                    {% end %}
+                  {% end %}
+                {% end %}
+                end
+              end
+            end
+          {% end %}
+        end
+        finish_lex(__lexer, registration, generated_result)
+      end
+
+      private def self.finish_lex(__lexer : ::Logos::Lexer(self, {{ source_type }}, {{ extras_type }}, {{ error_type }}),
+                                  registration : ::Logos::GeneratedMatcherRegistration?, generated_result : ::Logos::GeneratedMatch) : ::Logos::Result(self, {{ error_type }})?
+        generated_prefix = nil
+        if registration
+          pattern_prefix_dfas = @@empty_pattern_prefix_dfas
           if generated_result.is_a?(::Logos::GeneratedMiss)
             generated_prefix = generated_result.prefix_length
             match = nil

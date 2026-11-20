@@ -1,6 +1,6 @@
 # Bringing the prebuilt Crystal lexer within 2× of Rust
 
-**In progress. Phase 24 is complete. Start with Phase 25.**
+**In progress. Phase 25 is complete. Start with Phase 26.**
 Success means the public, generated Crystal lexer takes at most twice the elapsed
 time of vendored Logos v0.16.1
 (`c7d40fa`) on **each** of the three matched workloads below. This target
@@ -126,10 +126,10 @@ workload avoids 6,000 general DFA iterations per round.
 
 ## Phase 25. Reduce the measured public lexer cost
 
-**Next.** Re-profile the default public count and checksum consumers on
-the Phase 24 baseline. Before scanner specialization, the default scanner
-alone took 0.457 s against a 0.156 s public budget. The difference between
-two benchmark drivers is an indication of headroom, not an isolated cursor measurement.
+**Complete.** Profiles identified the public lex method as the largest cost
+on default input. The generated single-winner path now handles callback-free
+rules directly. Both longer mixed checksum comparisons were effectively flat.
+[Phase 25 results](performance_experiments.md#phase-25-public-dispatch-for-generated-plain-tokens-and-skips).
 
 The Phase 22 scalar control took 0.201 s in the default scanner-only driver
 and 0.388 s through the public count consumer. In the public profile, 46%
@@ -154,7 +154,8 @@ skip paths together, since 4,000 of the 9,000 matches per round are skips.
 
 ## Phase 26. Qualify the backend and publish its measured scope
 
-Run each retained optimization on a second shipped grammar with different
+**Next.** Run each retained optimization on a second shipped grammar with
+different
 token shapes. Include a larger prebuild, prefix ambiguity, Unicode, binary
 input and callbacks in qualification. Compare generated source size, release
 text size and clean compile time with the table backend. If a large grammar

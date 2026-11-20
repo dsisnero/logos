@@ -2,21 +2,19 @@
 
 ## Where we are
 
-- **Current focus** — Phase 24 added one-byte terminal returns. Shared
-  operator and keyword prefixes still use the general scanner.
-  [Phase 24 results](performance_experiments.md#phase-24-one-byte-terminal-returns).
+- **Current focus** — Phase 25 qualified direct dispatch for generated
+  tokens and skips without callbacks. [Phase 25 measurements](performance_experiments.md#phase-25-public-dispatch-for-generated-plain-tokens-and-skips).
 - **Next up**
-  1. Phase 25. Profile the public lexer on the new baseline, then isolate
-     the largest measured cursor, skip or action cost.
-  2. Phase 26. Qualify the backend across grammars and publish the ratios.
+  1. Phase 26. Qualify a second shipped grammar, compare throughput and
+     build costs against the table backend, and publish the measured scope.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
   construction, source prebuild, and diagnostic timing.
-- **Gates** — Format, lint, and 313 specs pass. `make test-prebuilt` passes
+- **Gates** — Format, lint, and 315 specs pass. `make test-prebuilt` passes
   20 specs. The release contract compares bytes, spans, errors, counts and checksums. Markdown and all
   inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `perf: return proven one-byte tokens at lexer entry`.
+- **Last feature commit** — `perf: dispatch plain generated winners before fallback handling`.
 
 ## Scope and verification
 
@@ -303,7 +301,7 @@ and threshold-adjacent boundary coverage.
 
 ### Phases 22–26. Generated lexer performance
 
-**In progress.** Phase 24 is complete. Start with Phase 25 in the [detailed implementation plan](generated_lexer_performance.md).
+**In progress.** Phase 25 is complete. Start with Phase 26 in the [detailed implementation plan](generated_lexer_performance.md).
 It covers the matched Rust benchmark, terminal and repeating-state code
 generation, public cursor costs and cross-grammar qualification.
 

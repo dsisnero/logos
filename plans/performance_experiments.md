@@ -788,8 +788,89 @@ sample, which affected its arithmetic mean.
 all three workloads. The smaller checksum gains make that consumer an
 important control for the public-path work.
 
+## Phase 25. Public dispatch for generated plain tokens and skips
+
+Baseline `3f738e5`, Crystal 1.22.3 on arm64 macOS, Rust Logos v0.16.1
+(`c7d40fa`). Two-second macOS release profiles gave these main-thread
+top-of-stack samples on the default input.
+
+| Consumer | Samples | Public lex method | Generated matcher | Checked bump |
+| --- | ---: | ---: | ---: | ---: |
+| Count | 1,526 | 765 (50%) | 542 (36%) | 102 (7%) |
+| Token and span checksum | 1,589 | 756 (48%) | 500 (31%) | 102 (6%) |
+
+The callback workload had 219 of 571 main-thread samples in the public
+lex method, with additional samples in the matcher and numeric conversion.
+Inlining groups multiple operations in that method. Arm64 disassembly showed
+the single-winner path spilling match results and testing registration again
+after the generated and runtime paths joined. The experiment isolates the
+common action before that join. It preserves checked cursor movement.
+
+The candidate calls the registered matcher once. For a single winning
+callback-free rule it bumps the cursor and returns the token or skip directly.
+The existing priority and callback logic receives the original match for all
+other generated results. Debug output goes through the original handler.
+The generated DFA and both regex shards stay at the Phase 24 baseline.
+
+Across 100 warmed rounds the default consumer emitted 500,000 tokens and
+allocated 8,256 bytes on both builds. The punctuation-only and spaced
+punctuation controls allocated 4,096 and 8,192 bytes respectively on both
+builds. The 300,000-token callback workload allocated about 6.41 MB on each.
+These are GC allocation-counter deltas. The experiment targets dispatch time.
+
+| Input | Consumer | Phase 24 mean s | Phase 25 mean s | Paired wall change | Wall wins | Paired CPU change | Extended Crystal/Rust |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Default | count | 0.342 | 0.326 | -4.3% | 12/12 | -4.5% | 4.26× |
+| Default | checksum | 0.395 | 0.375 | -3.9% | 10/12 | -4.4% | 2.80× |
+| Long | count | 0.056 | 0.054 | -3.9% | 12/12 | -3.3% | 1.81× |
+| Long | checksum | 0.059 | 0.059 | -0.3% | 7/12 | -0.6% | 1.80× |
+| Mixed | count | 0.087 | 0.083 | -3.9% | 12/12 | -4.0% | 2.27× |
+| Mixed | checksum | 0.095 | 0.096 | +2.2% | 4/12 | +2.1% | 2.22× |
+
+Use release binaries from `make benchmark-release` with
+`python3 benchmarks/compare_pairs.py BASE CANDIDATE --rounds N --pairs 12`
+and repeat with `--checksum`. The default, 256-byte and mixed 256-byte
+workloads use 6,000, 500 and 1,000 rounds respectively as in Phase 24.
+The extended Rust comparison used four alternating pairs at 60,000, 11,000
+and 18,000 rounds. The second Crystal comparison used eight alternating
+pairs at 24,000, 4,500 and 6,000 rounds after two warmups.
+
+| Input | Confirmation count wall | Count CPU | Confirmation checksum wall | Checksum CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Default | -4.9% | -4.9% | -5.8% | -6.6% |
+| Long | -2.8% | -3.1% | -1.5% | -1.5% |
+| Mixed | -4.0% | -4.0% | +0.3% | +0.6% |
+
+| Additional control | Paired wall | Paired CPU |
+| --- | ---: | ---: |
+| Generated typed and skip callbacks | -8.7% | -7.7% |
+| 5,000 semicolons per round, checksum | -20.4% | -20.4% |
+| 5,000 semicolons separated by spaces, checksum | -14.9% | -15.0% |
+
+The callback series used 1,600 rounds of `benchmarks/generated_callbacks.cr`
+built with `--release -Daction_benchmark`. Each round checks the payload
+sum of 47,000. The punctuation controls used 2,400 rounds. All three used
+two warmups and 12 alternating pairs. The candidate added 536 bytes of
+Mach-O text to the plain binary and 460 bytes to the callback binary.
+The Rust and Crystal callback stream contracts passed, including a skip
+callback that moves the cursor, typed payloads, errors and byte spans.
+A mutation that called the matcher again on fallback failed the new spec
+at exactly the callback and miss offsets. Debug traces for a fixture with
+plain tokens, skips and an error matched byte for byte.
+Raw sample files, assembly and individual pairs are under `temp/phase25/`.
+
+A third mixed checksum comparison at 8,000 rounds and 12 pairs gave
++0.1% median wall and CPU time, with six wins each. The initial +2.2%
+wall regression diminished as samples grew. Treat this consumer as flat.
+Without a registered matcher, six default rounds across 12 pairs gave
++0.2% wall and −0.3% CPU, including process startup.
+
+**Decision.** Keep direct dispatch for callback-free generated winners.
+Count time improved on every workload, and the default checksum and callback
+controls improved. Long identifiers remain within 2× Rust on this grammar.
+
 ## Queue
 
-Start [Phase 25](generated_lexer_performance.md#phase-25-reduce-the-measured-public-lexer-cost)
-by profiling both consumers on the Phase 24 baseline, including callback-free
-skips. Use the measured cost to select one public-path change.
+Start [Phase 26](generated_lexer_performance.md#phase-26-qualify-the-backend-and-publish-its-measured-scope)
+by qualifying a second shipped grammar against the table backend and
+publishing throughput, generated size and compile-time costs.

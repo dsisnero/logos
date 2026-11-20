@@ -19,6 +19,17 @@ module Logos::Spec::GeneratedMatcher
     skip_token " "
   end
 
+  Logos.define ActionPathToken do
+    token "+", :Plus
+    skip_token " "
+    skip_token "~" do |lex|
+      lex.bump(1)
+    end
+    token "n", :Number, payload: Int32 do |lex|
+      lex.offset
+    end
+  end
+
   Logos.define OffsetToken do
     token "a", :A
   end
@@ -97,6 +108,59 @@ describe "generated matchers" do
     lexer.next.as(Logos::Result(Logos::Spec::GeneratedMatcher::LiveRegistrationToken, Nil)).unwrap.should eq(Logos::Spec::GeneratedMatcher::LiveRegistrationToken::A)
     lexer.span.should eq(4...5)
     lexer.next.should be_a(Iterator::Stop)
+  end
+
+  it "calls a generated matcher once per offset across skips, callbacks and misses" do
+    type = Logos::Spec::GeneratedMatcher::ActionPathToken
+    slot = Logos.generated_matcher_slot("ActionPathToken")
+    prior = slot.registration
+    calls = [] of Int32
+    matcher = ->(input : Bytes, offset : Int32) : Logos::GeneratedMatch do
+      calls << offset
+      case input[offset]?
+      when  43 then {1, Regex::Automata::PatternID.new(0)}
+      when  32 then {1, Regex::Automata::PatternID.new(1)}
+      when 126 then {1, Regex::Automata::PatternID.new(2)}
+      when 110 then {1, Regex::Automata::PatternID.new(3)}
+      when  63 then Logos::GeneratedMiss.new(1)
+      end
+    end
+    begin
+      Logos.register_generated_matcher("ActionPathToken", matcher)
+      lexer = type.lexer("n  ~x+? ")
+      stream = lexer.spanned.map do |result, span|
+        if result.ok?
+          {result.unwrap.to_s, result.payload_for(result.unwrap, Int32), span}
+        else
+          {"error", nil, span}
+        end
+      end.to_a
+      stream.should eq([{"Number", 1, 0...1}, {"Plus", nil, 5...6}, {"error", nil, 6...7}])
+      lexer.span.should eq(8...8)
+      calls.should eq([0, 1, 2, 3, 5, 6, 7])
+    ensure
+      slot.registration = prior
+    end
+  end
+
+  it "validates plain generated token and skip widths before changing the span" do
+    type = Logos::Spec::GeneratedMatcher::ActionPathToken
+    slot = Logos.generated_matcher_slot("ActionPathToken")
+    prior = slot.registration
+    begin
+      {0, 1, 99}.each do |id|
+        matcher = ->(_input : Bytes, _offset : Int32) : Logos::GeneratedMatch do
+          {1, Regex::Automata::PatternID.new(id)}
+        end
+        Logos.register_generated_matcher("ActionPathToken", matcher)
+        lexer = type.lexer("é")
+        message = id == 99 ? "generated matcher returned an unknown pattern ID" : "Invalid Lexer bump"
+        expect_raises(Exception, message) { lexer.next }
+        lexer.span.should eq(0...0)
+      end
+    ensure
+      slot.registration = prior
+    end
   end
 
   it "scans the original input at the current lexer offset" do
