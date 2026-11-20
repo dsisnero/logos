@@ -434,6 +434,7 @@ make markdown-check
 ## Release Process
 
 1. **Update version** in `shard.yml`
+
 2. **Run full test suite**:
 
    ```bash
@@ -443,6 +444,7 @@ make markdown-check
    ```
 
 3. **Update CHANGELOG.md** with changes
+
 4. **Create git tag**:
 
    ```bash
