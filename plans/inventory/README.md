@@ -100,6 +100,11 @@ prebuilt and vendored lexer input bytes, token spans, errors, counts and
 checksums. Phase 22 extends benchmark evidence for the existing generator
 dispositions. Source and test-tree dispositions are unchanged.
 
+The [JSON release contract](../../benchmarks/json/verify.py) compares the shipped
+owned-string lexer to the declaration in `logos_rust/examples/json.rs` at
+v0.16.1. It exercises generated callbacks with byte spans, full string bytes,
+float bits and booleans. Binary sources remain covered by the prebuilt specs.
+
 The [package specs](../../spec/logos/package_spec.cr) copy a working-tree
 snapshot, perform a frozen install from cached Git repositories, check the
 lockfile, and build the generator. A separate consumer executes README

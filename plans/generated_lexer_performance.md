@@ -1,6 +1,6 @@
 # Bringing the prebuilt Crystal lexer within 2× of Rust
 
-**In progress. Phase 25 is complete. Start with Phase 26.**
+**In progress. Phase 26 is complete. Start with Phase 27.**
 Success means the public, generated Crystal lexer takes at most twice the elapsed
 time of vendored Logos v0.16.1
 (`c7d40fa`) on **each** of the three matched workloads below. This target
@@ -154,15 +154,33 @@ skip paths together, since 4,000 of the 9,000 matches per round are skips.
 
 ## Phase 26. Qualify the backend and publish its measured scope
 
-**Next.** Run each retained optimization on a second shipped grammar with
-different
-token shapes. Include a larger prebuild, prefix ambiguity, Unicode, binary
-input and callbacks in qualification. Compare generated source size, release
-text size and clean compile time with the table backend. If a large grammar
-regresses, qualify a generation-time size or eligibility limit against both
-grammars. If the target is still out of reach, publish the observed ratios,
-remaining sampled cost and the straight-line comparison before proposing a
-broader generator rewrite.
+**Complete.** On the shipped JSON file the current scanner took 15% less
+wall time than the table scanner. Crystal still took 5.31× Rust time for
+counts and 4.93× for checksums. Generated source grew 1.4%. Median clean
+consumer build times were within 0.2 s. The fixture supports keeping the
+current backend and investigating quoted-string scanning.
+[Phase 26 results](performance_experiments.md#phase-26-cross-grammar-qualification).
+
+## Phase 27. Accelerate repeated DFA states inside quoted tokens
+
+1. Use the shipped JSON release contract as the public oracle. Add a red
+   characterization for an interior self-loop in the generated matcher and
+   differential specs against the table scanner. Exercise every exit byte,
+   zero through five repeated bytes and longer runs, escaped quotes, UTF-8,
+   binary sources, nonzero starts and EOF after an incomplete escape. Check
+   winner, end, error span and earlier accepting prefixes.
+2. In `src/logos_codegen.cr`, inspect resolved transition rows and winner
+   metadata. Start with a nonaccepting interior state whose repeated
+   transition cannot update the saved winner. Reuse the byte membership
+   loop and resume the table scanner at the first unconsumed exit byte.
+   Preserve its EOI transition and fallback. Rust uses the same
+   first-unconsumed-byte convention in
+   `logos_rust/logos-codegen/src/generator/fast_loop.rs`.
+3. Measure count and checksum against Phase 26 and vendored Rust on both
+   grammars, including the short-token control. Record text and generated
+   sizes. Keep the optimization only for a repeatable public gain with no
+   reproducible regression. The resolved DFA already exposes these edges,
+   so the first prototype belongs in Logos.
 
 ## Decision and handoff after each phase
 

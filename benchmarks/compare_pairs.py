@@ -31,13 +31,16 @@ def main():
     parser.add_argument("--pairs", type=int, default=16)
     parser.add_argument("--output", type=Path, help="save individual timings as JSON")
     parser.add_argument("--checksum", action="store_true", help="consume token identities and spans")
+    parser.add_argument("--tokens-per-round", type=int, default=5000, help="expected count for the fixture")
     args = parser.parse_args()
+    if args.tokens_per_round < 1:
+        parser.error("expected token count must be positive")
     if args.rounds < 1 or args.pairs < 2 or args.pairs % 2:
         parser.error("use positive rounds and an even number of pairs")
 
     binaries = {"baseline": args.baseline, "candidate": args.candidate}
     flags = ["--checksum"] if args.checksum else []
-    expected = 5_000 * args.rounds
+    expected = args.tokens_per_round * args.rounds
     if args.checksum:
         env = dict(os.environ, LOGOS_BENCH_ROUNDS="1")
         reference = int(subprocess.check_output([args.baseline.resolve(), *flags], env=env))
@@ -54,6 +57,7 @@ def main():
     if args.output:
         report = {
             "rounds": args.rounds,
+            "tokens_per_round": args.tokens_per_round,
             "consumer": "checksum" if args.checksum else "count",
             "identifier_bytes": os.environ.get("LOGOS_BENCH_IDENTIFIER_BYTES"),
             "mixed_identifier_bytes": os.environ.get("LOGOS_BENCH_MIXED_IDENTIFIER_BYTES"),

@@ -193,6 +193,26 @@ exercise longer accepting runs in the matcher-only and public lexer binaries.
 See [the performance ledger](../plans/performance_experiments.md) for
 the measured baseline and timing commands.
 
+### JSON release benchmark
+
+Run `make benchmark-json-release` from the repository root. It builds
+the shipped owned-string JSON lexer and the token declaration from the
+pinned Rust JSON example. The contract compares token kinds, exact byte
+spans, errors, raw string payloads, floating-point bits and booleans.
+Each process reads the checked-in file once and repeatedly lexes its contents.
+Reported wall time includes startup and the initial file read.
+
+```bash
+work=temp/json-qualification
+python3 benchmarks/compare_pairs.py "$work/target/release/logos-rust-baseline" \
+  "$work/crystal" --rounds 180000 --pairs 6 --tokens-per-round 135
+```
+
+Repeat with `--checksum` to consume the tag, span and payload (string byte
+length, numeric bits or boolean). The diagnostic stream also compares every
+byte of each string. See [the experiment ledger](../plans/performance_experiments.md)
+for the per-revision comparisons and clean consumer build times.
+
 ### Package qualification
 
 Run `make test-package` to verify a working-tree snapshot under `temp/`.

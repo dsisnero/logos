@@ -2,19 +2,23 @@
 
 ## Where we are
 
-- **Current focus** — Phase 25 qualified direct dispatch for generated
-  tokens and skips without callbacks. [Phase 25 measurements](performance_experiments.md#phase-25-public-dispatch-for-generated-plain-tokens-and-skips).
+- **Current focus** — Phase 26 qualified the generated scanner on shipped JSON.
+  Current Crystal used 15% less wall time than the table scanner but took
+  5.31× Rust time for count and 4.93× for checksum.
+  [Phase 26 measurements](performance_experiments.md#phase-26-cross-grammar-qualification).
 - **Next up**
-  1. Phase 26. Qualify a second shipped grammar, compare throughput and
-     build costs against the table backend, and publish the measured scope.
+  1. [Phase 27](generated_lexer_performance.md#phase-27-accelerate-repeated-dfa-states-inside-quoted-tokens).
+     Generate a fast loop for proven nonaccepting interior DFA states.
+     Check escape, UTF-8 and EOF exits against the table scanner, then
+     qualify the candidate on both grammars.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
   construction, source prebuild, and diagnostic timing.
 - **Gates** — Format, lint, and 315 specs pass. `make test-prebuilt` passes
-  20 specs. The release contract compares bytes, spans, errors, counts and checksums. Markdown and all
+  20 specs. The release contract compares bytes, spans, errors, counts and checksums. The JSON release contract compares both timed consumers and full callback payloads against Rust. Markdown and all
   inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `perf: dispatch plain generated winners before fallback handling`.
+- **Last feature commit** — `test: qualify generated lexer performance on shipped JSON`.
 
 ## Scope and verification
 
@@ -301,7 +305,7 @@ and threshold-adjacent boundary coverage.
 
 ### Phases 22–26. Generated lexer performance
 
-**In progress.** Phase 25 is complete. Start with Phase 26 in the [detailed implementation plan](generated_lexer_performance.md).
+**In progress.** Phase 26 is complete. Start with Phase 27 in the [detailed implementation plan](generated_lexer_performance.md).
 It covers the matched Rust benchmark, terminal and repeating-state code
 generation, public cursor costs and cross-grammar qualification.
 

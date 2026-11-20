@@ -1,4 +1,4 @@
-.PHONY: install update format lint test test-prebuilt test-package benchmark-release markdown markdown-check prebuild clean
+.PHONY: install update format lint test test-prebuilt test-package benchmark-release benchmark-json-release markdown markdown-check prebuild clean
 
 # Only docs that are currently clean under rumdl are gated; add files here once
 # their existing formatting issues are fixed.
@@ -36,6 +36,9 @@ benchmark-release:
 	crystal build --release benchmarks/matcher_only.cr -o temp/benchmark-matcher-only
 	CARGO_TARGET_DIR="$(CURDIR)/temp/benchmark-rust" cargo build --locked --release --manifest-path benchmarks/rust/Cargo.toml
 	bash benchmarks/verify_release.sh temp/benchmark-contract temp/benchmark-crystal temp/benchmark-rust/release/logos-rust-baseline temp/benchmark-matcher-only
+
+benchmark-json-release:
+	bash benchmarks/json/build.sh
 
 # Generate an ordinary Crystal matcher from a JSON manifest before compiling
 # an application. Example:
