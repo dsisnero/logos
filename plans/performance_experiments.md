@@ -667,8 +667,73 @@ wall and CPU standard deviations, profiler captures, arm64 disassembly and
 the scratch scanner are under `temp/phase22/` on the measurement machine.
 The checked-in release harness reproduces the generated and Rust rows.
 
+## Phase 23. State-local loops for repeating byte classes
+
+Baseline `af1cabd`, Crystal 1.22.3 on arm64 macOS, Rust Logos v0.16.1
+(`c7d40fa`). The resolved generator inspects states reached by one byte from
+the start. An eligible entry and its repeating successor have identical
+byte transitions. Both EOF exits confirm the same winner. Every nonmember
+transitions to a state confirming that winner with no later acceptance.
+This proves the exact token width at the first nonmember, including when
+the run reaches EOF. Other prefixes and unresolved winners use the existing
+scanner. No runtime regex engine or public lexer API changed.
+
+The scalar control generates a byte-membership row for each eligible run
+and checks one byte at a time. The selected four-byte loop follows the
+vendored generator's block and tail strategy. On arm64 the inlined block
+has a length check for the group, loads input and membership bytes, and
+branches on each exit lane. It avoids the dependent per-byte DFA transition
+and winner loads inside the run. The benchmark grammar specializes the
+ordinary identifier, whitespace and digit entries. A possible keyword
+prefix still follows the checked transition logic.
+
+| Workload | Consumer | Scalar / baseline | Four-byte / scalar | Four-byte / baseline | Four-byte / Rust |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Default | count | -29.8% | -4.6% | -34.3% | 4.93× |
+| Default | checksum | -29.3% | -5.3% | -33.5% | 2.84× |
+| Long | count | -79.4% | -26.9% | -84.8% | 1.96× |
+| Long | checksum | -79.0% | -27.1% | -84.5% | 1.81× |
+| Mixed | count | -73.8% | -16.6% | -79.4% | 2.48× |
+| Mixed | checksum | -73.2% | -17.3% | -78.8% | 2.20× |
+
+Percentages are changes in median paired public wall time. Negative is
+faster. The first three comparisons used the same pooled release binaries
+and separate alternating pairs for each comparison. Rust comparisons use
+the pinned release/LTO harness. Run `make benchmark-release` at each
+revision, save the public executables, and use
+`python3 benchmarks/compare_pairs.py BASE CANDIDATE --pairs 12 --rounds N`
+with and without `--checksum`. N is 6,000 by default, 500 for
+`LOGOS_BENCH_IDENTIFIER_BYTES=256`, and 1,000 for
+`LOGOS_BENCH_MIXED_IDENTIFIER_BYTES=256`. Each binary warms up twice.
+Raw wall and CPU samples and disassembly are in `temp/phase23/`.
+
+With longer samples (60,000 / 11,000 / 18,000 rounds, four alternating
+pairs after two warmups), the same public binary measured as follows.
+Times are mean wall seconds. Ratios are medians of paired times.
+
+| Input | Consumer | Rust s | Crystal s | Crystal/Rust wall | Crystal/Rust CPU |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Default | count | 0.742 | 3.743 | 5.09× | 5.11× |
+| Default | checksum | 1.490 | 4.172 | 2.87× | 2.88× |
+| Long | count | 0.687 | 1.336 | 1.96× | 1.96× |
+| Long | checksum | 0.670 | 1.242 | 1.84× | 1.84× |
+| Mixed | count | 0.620 | 1.565 | 2.52× | 2.53× |
+| Mixed | checksum | 0.731 | 1.629 | 2.23× | 2.24× |
+
+The benchmark public binary's Mach-O text section grew from 1,625,992
+bytes to 1,626,504 (scalar) and 1,626,996 (four-byte). As a second grammar
+size check, prebuilding the token declarations from `examples/json.cr`
+grew generated source from 203,051 to 205,499 bytes and executable text
+from 1,728,436 to 1,728,836. Both JSON builds emitted five tokens for
+`{"a": 2}`. Only the benchmark grammar was timed.
+
+**Decision.** Ship the four-byte version. Its improvement over the scalar
+control held for both consumers on every primary workload. The default and
+mixed workloads still exceed the two-times-Rust budget. Keep the table
+walker for ineligible runs and use this version as the baseline for
+short-token early returns.
+
 ## Queue
 
-Start [Phase 23](generated_lexer_performance.md#phase-23-generate-state-local-loops-for-repeating-byte-classes)
-with a scalar state-local control, then compare the bulk loop against it and
-the generated baseline with both consumers.
+Start [Phase 24](generated_lexer_performance.md#phase-24-prove-terminal-matches-and-return-early)
+with terminal punctuation and controls for extendible prefixes.

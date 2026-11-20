@@ -65,6 +65,15 @@ require "../spec_helper"
       binary_resolved = Logos::Codegen.emit_matcher(binary, subpatterns, false, "ResolvedBinaryRun", resolve_priorities: true)
       binary_checked = Logos::Codegen.emit_matcher(binary, subpatterns, false, "CheckedBinaryRun")
 
+      anchored = JSON.parse(<<-'JSON').as_a
+        [
+          {"kind":"regex","pattern":"k+","variant":"OrdinaryK","priority":1},
+          {"kind":"regex","pattern":"k+$","variant":"FinalK","priority":2}
+        ]
+        JSON
+      binary_resolved.should contain("scan_run(")
+      binary_checked.should_not contain("scan_run(")
+
       root = File.expand_path("../..", __DIR__)
       directory = File.join(root, "temp")
       FileUtils.mkdir_p(directory)
@@ -75,6 +84,7 @@ require "../spec_helper"
         file.puts checked
         file.puts binary_resolved
         file.puts binary_checked
+        file.puts Logos::Codegen.emit_matcher(anchored, subpatterns, true, "AnchoredRun", resolve_priorities: true)
         file.puts <<-'CRYSTAL'
           resolved = Logos.generated_matcher?("ResolvedByteCheck") || raise "missing resolved matcher"
           checked = Logos.generated_matcher?("CheckedByteCheck") || raise "missing checked matcher"
@@ -104,17 +114,28 @@ require "../spec_helper"
             input = ("!" + run + "qqqqqr").to_slice
             raise "lost later acceptance after multiple repeating states" unless resolved.call(input, 1) == long_run
           end
+          anchored = Logos.generated_matcher?("AnchoredRun") || raise "missing anchored matcher"
+          {"", "!"}.each do |suffix|
+            input = ("!" + "k" * 257 + suffix).to_slice
+            expected_id = suffix.empty? ? 1 : 0
+            expected = {257, Regex::Automata::PatternID.new(expected_id)}
+            raise "lost EOI-dependent winner" unless anchored.call(input, 1) == expected
+          end
           binary_resolved = Logos.generated_matcher?("ResolvedBinaryRun") || raise "missing resolved binary matcher"
           binary_checked = Logos.generated_matcher?("CheckedBinaryRun") || raise "missing checked binary matcher"
-          {17, 33}.each do |width|
-            bytes = Bytes.new(width + 2) { |i| i == 0 || i == width + 1 ? 0_u8 : (128 + i).to_u8 }
+          {1, 2, 3, 4, 5, 6, 7, 8, 9, 17, 33, 255, 256, 257}.each do |width|
+            bytes = Bytes.new(width + 2) { |i| i == 0 || i == width + 1 ? 0_u8 : (128 + i % 128).to_u8 }
             {bytes, bytes[0, width + 1]}.each do |source|
               expected = {width, Regex::Automata::PatternID.new(0)}
               raise "incorrect binary run" unless binary_resolved.call(source, 1) == expected
               raise "binary scanner differs" unless binary_resolved.call(source, 1) == binary_checked.call(source, 1)
             end
           end
+          raise "empty binary run matched" unless binary_resolved.call(Bytes[0], 0).nil?
           256.times do |byte|
+            input = Bytes[0, 0xff, 0x80, byte.to_u8, 0x81]
+            raise "binary exit differs" unless binary_resolved.call(input, 1) == binary_checked.call(input, 1)
+
             ["a", "é", "a\n", "éx"].each do |prefix|
               input = (prefix + String.new(Bytes[byte.to_u8])).to_slice
               (0..input.size).each do |offset|

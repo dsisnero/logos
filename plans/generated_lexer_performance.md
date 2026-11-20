@@ -1,6 +1,6 @@
 # Bringing the prebuilt Crystal lexer within 2× of Rust
 
-**In progress. Phase 22 is complete. Start with Phase 23.** Success means the public, generated Crystal
+**In progress. Phase 23 is complete. Start with Phase 24.** Success means the public, generated Crystal
 lexer takes at most twice the elapsed time of vendored Logos v0.16.1
 (`c7d40fa`) on **each** of the three matched workloads below. This target
 applies to steady-state lexing with the existing API. Runtime regex
@@ -78,9 +78,9 @@ largest measured cost and revise the phase order before building a backend.
 
 ## Phase 23. Generate state-local loops for repeating byte classes
 
-**Next.** The matcher occupied 96% of long-workload main-thread samples.
-Even the hand-written scalar loop occupied 80%. Prioritize this phase ahead
-of terminal returns. Keep the short-input comparison as a required control.
+**Complete.** The generator now emits a four-byte membership loop for proven
+terminal runs at token entry. Both consumers improved on all three workloads.
+See [the scalar, bulk and Rust comparisons](performance_experiments.md#phase-23-state-local-loops-for-repeating-byte-classes).
 
 1. Start with the scalar state-local loop and measure it independently.
    Derive a direct byte-membership table or range test once from the DFA.
@@ -100,6 +100,10 @@ of terminal returns. Keep the short-input comparison as a required control.
    three workloads and record generated text size for a larger grammar.
 
 ## Phase 24. Prove terminal matches and return early
+
+**Next.** Measure from the Phase 23 generator. Punctuation and overlapping
+keyword prefixes still take the general path. Start with punctuation and
+verify the effect on the short workload.
 
 1. In the generated-matcher specs, compare optimized and checked paths for
    one-byte punctuation, prefix pairs such as `=` and `==`, keyword/identifier
