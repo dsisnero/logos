@@ -192,40 +192,40 @@ module Logos::Codegen
     end
   end
 
-  private record EntryRun, classes : Array(Int32), members : Array(UInt8), winner : Int32
+  private record EntryMatch, classes : Array(Int32), winner : Int32, members : Array(UInt8)?
 
-  # The entry row accounts for the first byte. Its repeating successor must
-  # have the same transitions. Every nonmember, including EOI, must confirm
-  # the same delayed winner without allowing a later acceptance.
-  private def self.repeating_target(entry, start, rows, eoi, winners, terminal) : Int32?
+  # The DFA reports a match one byte late. All exits, including EOI, must
+  # confirm the same winner. A live successor is allowed only for a run
+  # whose repeating row preserves these exits.
+  private def self.entry_match(entry, classes, start, rows, eoi, winners, terminal, byte_classes) : EntryMatch?
+    winner = winners[eoi[entry]]
+    return if winner < 0
     row = rows[entry]
     repeat = row.find { |target| !terminal[target] }
-    return unless repeat && repeat != start && repeat != 0 && rows[repeat] == row
-    winner = winners[eoi[entry]]
-    return unless winner >= 0 && winners[eoi[repeat]] == winner
-    repeat if row.all? { |target| target == repeat || (target != start && terminal[target] && winners[target] == winner) }
+    return unless row.all? { |target| target == repeat || (target != start && terminal[target] && winners[target] == winner) }
+
+    if repeat
+      return if repeat == start || repeat == 0 || rows[repeat] != row || winners[eoi[repeat]] != winner
+      members = byte_classes.map { |klass| row[klass] == repeat ? 1_u8 : 0_u8 }
+    end
+    EntryMatch.new(classes, winner, members)
   end
 
-  private def self.entry_runs(start, transitions, class_count, byte_classes, eoi, winners) : Array(EntryRun)
-    runs = [] of EntryRun
-    return runs unless winners
+  private def self.entry_matches(start, transitions, class_count, byte_classes, eoi, winners) : Array(EntryMatch)
+    return [] of EntryMatch unless winners
     rows = transitions.each_slice(class_count).to_a
     terminal = rows.map_with_index { |row, state| row.all?(&.zero?) && winners[eoi[state]] < 0 }
-    rows[start].each_index.group_by { |klass| rows[start][klass] }.each do |entry, classes|
+    rows[start].each_index.group_by { |klass| rows[start][klass] }.compact_map do |entry, classes|
       next if entry == 0 || entry == start
-      if repeat = repeating_target(entry, start, rows, eoi, winners, terminal)
-        members = byte_classes.map { |klass| rows[entry][klass] == repeat ? 1_u8 : 0_u8 }
-        runs << EntryRun.new(classes, members, winners[eoi[entry]])
-      end
+      entry_match(entry, classes, start, rows, eoi, winners, terminal, byte_classes)
     end
-    runs
   end
 
-  private def self.emit_entry_runs(io, runs) : Nil
-    return if runs.empty?
+  private def self.emit_entry_runs(io, entries) : Nil
     # Each generated row has 256 entries. Dispatch supplies its fixed base
     # and a nonnegative input index. The block and tail guard each read.
-    members = runs.flat_map(&.members)
+    members = entries.compact_map(&.members).flatten
+    return if members.empty?
     io << "  RUN_BYTES = #{static_array(members, "_u8")}\n"
     io << <<-'CRYSTAL'
         private def self.scan_run(input : ::Bytes, index : Int32, row : Int32) : Int32
@@ -245,13 +245,19 @@ module Logos::Codegen
     io << '\n'
   end
 
-  private def self.emit_run_dispatch(io, runs) : Nil
-    return if runs.empty?
+  private def self.emit_entry_dispatch(io, entries) : Nil
+    return if entries.empty?
     io << "    if start_index >= 0\n      case BYTE_CLASSES.unsafe_fetch(input.unsafe_fetch(start_index))\n"
-    runs.each_with_index do |run, index|
-      io << "      when #{run.classes.join(", ")}\n"
-      io << "        finish = scan_run(input, start_index + 1, #{index * 256})\n"
-      io << "        return {finish - start_index, ::Regex::Automata::PatternID.new(#{run.winner})}\n"
+    row = 0
+    entries.each do |entry|
+      io << "      when #{entry.classes.join(", ")}\n"
+      if entry.members
+        io << "        finish = scan_run(input, start_index + 1, #{row})\n"
+        io << "        return {finish - start_index, ::Regex::Automata::PatternID.new(#{entry.winner})}\n"
+        row += 256
+      else
+        io << "        return {1, ::Regex::Automata::PatternID.new(#{entry.winner})}\n"
+      end
     end
     io << "      end\n    end\n"
   end
@@ -295,7 +301,7 @@ module Logos::Codegen
                 end
               end
 
-    runs = entry_runs(start, transitions, class_count, byte_classes, eoi, winners)
+    entries = entry_matches(start, transitions, class_count, byte_classes, eoi, winners)
 
     String.build do |io|
       io << "module Logos::GeneratedMatchers::#{module_name}\n"
@@ -306,10 +312,10 @@ module Logos::Codegen
       io << "  MATCH_IDS = #{static_array(match_ids, "_i32")}\n"
       io << "  WINNERS = #{static_array(winners, "_i32")}\n" if winners
       io << "  START_STATE = #{start}\n  BYTE_CLASS_COUNT = #{class_count}\n\n"
-      emit_entry_runs(io, runs)
+      emit_entry_runs(io, entries)
       io << "  def self.match(input : ::Bytes, start_index : Int32) : ::Logos::GeneratedMatch\n"
       io << "    return if start_index >= input.size\n"
-      emit_run_dispatch(io, runs)
+      emit_entry_dispatch(io, entries)
       io << "    state = START_STATE\n    end_pos = -1\n    pattern_ids = nil.as(::Logos::GeneratedPatternIDs?)\n    pattern_id = nil.as(::Regex::Automata::PatternID?)\n    index = start_index\n"
       io << "    loop do\n      eof = index == input.size\n"
       if winners

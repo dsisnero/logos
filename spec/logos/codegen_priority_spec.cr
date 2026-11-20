@@ -155,6 +155,44 @@ require "../spec_helper"
       end
     end
 
+    it "returns proven one-byte terminals and preserves extendible prefixes" do
+      patterns = JSON.parse(<<-'JSON').as_a
+        [
+          {"kind":"token","pattern":";"},
+          {"kind":"token","pattern":"="},
+          {"kind":"token","pattern":"=="},
+          {"kind":"token","pattern":"if"},
+          {"kind":"regex","pattern":"[a-z]+"},
+          {"kind":"token","pattern":[195,169]},
+          {"kind":"token","pattern":[255]},
+          {"kind":"regex","pattern":"!$"}
+        ]
+        JSON
+      subpatterns = {} of String => String
+      checked = Logos::Codegen.emit_matcher(patterns, subpatterns, false, "CheckedTerminals")
+      resolved = Logos::Codegen.emit_matcher(patterns, subpatterns, false, "ResolvedTerminals", resolve_priorities: true)
+      resolved.should contain("return {1, ::Regex::Automata::PatternID.new(0)}")
+      resolved.should_not contain("return {1, ::Regex::Automata::PatternID.new(1)}")
+      checked.should_not contain("return {1, ::Regex::Automata::PatternID")
+
+      root = File.expand_path("../..", __DIR__)
+      directory = File.join(root, "temp")
+      FileUtils.mkdir_p(directory)
+      file = File.tempfile("terminal-entries", ".cr", dir: directory)
+      begin
+        file.puts %q(require "../src/logos")
+        file.puts checked
+        file.puts resolved
+        file.puts File.read(File.join(root, "spec/fixtures/generated_terminal_entries.cr"))
+        file.close
+        error = IO::Memory.new
+        status = Process.run("crystal", ["run", file.path], chdir: root, error: error)
+        raise error.to_s unless status.success?
+      ensure
+        file.delete
+      end
+    end
+
     it "preserves matching boundaries and priorities in emitted matchers" do
       text = JSON.parse(%([{"kind":"token","pattern":"!"},{"kind":"token","pattern":"aéx"},{"kind":"token","pattern":"abc"}])).as_a
       bytes = JSON.parse(%([{"kind":"token","pattern":"!","resolved_priority":2},{"kind":"token","pattern":"abc","resolved_priority":6}])).as_a

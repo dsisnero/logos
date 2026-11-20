@@ -1,7 +1,8 @@
 # Bringing the prebuilt Crystal lexer within 2× of Rust
 
-**In progress. Phase 23 is complete. Start with Phase 24.** Success means the public, generated Crystal
-lexer takes at most twice the elapsed time of vendored Logos v0.16.1
+**In progress. Phase 24 is complete. Start with Phase 25.**
+Success means the public, generated Crystal lexer takes at most twice the elapsed
+time of vendored Logos v0.16.1
 (`c7d40fa`) on **each** of the three matched workloads below. This target
 applies to steady-state lexing with the existing API. Runtime regex
 construction, callbacks and other grammars have separate controls. Feasibility
@@ -101,9 +102,10 @@ See [the scalar, bulk and Rust comparisons](performance_experiments.md#phase-23-
 
 ## Phase 24. Prove terminal matches and return early
 
-**Next.** Measure from the Phase 23 generator. Punctuation and overlapping
-keyword prefixes still take the general path. Start with punctuation and
-verify the effect on the short workload.
+**Complete.** Proven one-byte entries share the run dispatch and return
+immediately. Extending prefixes use the general table scanner. The default
+workload avoids 6,000 general DFA iterations per round.
+[Qualification results](performance_experiments.md#phase-24-one-byte-terminal-returns).
 
 1. In the generated-matcher specs, compare optimized and checked paths for
    one-byte punctuation, prefix pairs such as `=` and `==`, keyword/identifier
@@ -124,10 +126,10 @@ verify the effect on the short workload.
 
 ## Phase 25. Reduce the measured public lexer cost
 
-Move the original cursor experiment here and re-profile after the scanner
-changes. The previous scanner-only default mean of 0.457 s already exceeded
-the entire 0.156 s public budget. The difference between two benchmark
-drivers is an indication of headroom, not an isolated cursor measurement.
+**Next.** Re-profile the default public count and checksum consumers on
+the Phase 24 baseline. Before scanner specialization, the default scanner
+alone took 0.457 s against a 0.156 s public budget. The difference between
+two benchmark drivers is an indication of headroom, not an isolated cursor measurement.
 
 The Phase 22 scalar control took 0.201 s in the default scanner-only driver
 and 0.388 s through the public count consumer. In the public profile, 46%

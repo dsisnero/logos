@@ -2,22 +2,21 @@
 
 ## Where we are
 
-- **Current focus** — Phase 23 shipped four-byte loops for proven repeating
-  runs at token entry. Public count and checksum paths improved on all three
-  workloads. [Phase 23 results](performance_experiments.md#phase-23-state-local-loops-for-repeating-byte-classes).
+- **Current focus** — Phase 24 added one-byte terminal returns. Shared
+  operator and keyword prefixes still use the general scanner.
+  [Phase 24 results](performance_experiments.md#phase-24-one-byte-terminal-returns).
 - **Next up**
-  1. Phase 24. Generate early returns for provably terminal tokens. Qualify
-     punctuation and overlapping prefixes against the new scanner baseline.
-  2. Phase 25. Optimize the largest measured public lexer cost.
-  3. Phase 26. Qualify the backend across grammars and publish the ratios.
+  1. Phase 25. Profile the public lexer on the new baseline, then isolate
+     the largest measured cursor, skip or action cost.
+  2. Phase 26. Qualify the backend across grammars and publish the ratios.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
   construction, source prebuild, and diagnostic timing.
 - **Gates** — Format, lint, and 313 specs pass. `make test-prebuilt` passes
-  19 specs. The release contract compares bytes, spans, errors, counts and checksums. Markdown and all
+  20 specs. The release contract compares bytes, spans, errors, counts and checksums. Markdown and all
   inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `perf: specialize terminal DFA runs at token entry`.
+- **Last feature commit** — `perf: return proven one-byte tokens at lexer entry`.
 
 ## Scope and verification
 
@@ -304,7 +303,7 @@ and threshold-adjacent boundary coverage.
 
 ### Phases 22–26. Generated lexer performance
 
-**In progress.** Phase 23 is complete. Start with Phase 24 in the [detailed implementation plan](generated_lexer_performance.md).
+**In progress.** Phase 24 is complete. Start with Phase 25 in the [detailed implementation plan](generated_lexer_performance.md).
 It covers the matched Rust benchmark, terminal and repeating-state code
 generation, public cursor costs and cross-grammar qualification.
 

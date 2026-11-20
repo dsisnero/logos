@@ -733,7 +733,63 @@ mixed workloads still exceed the two-times-Rust budget. Keep the table
 walker for ineligible runs and use this version as the baseline for
 short-token early returns.
 
+## Phase 24. One-byte terminal returns
+
+Baseline `ee3c5ba`, Crystal 1.22.3 on arm64 macOS, vendored Rust Logos
+v0.16.1 (`c7d40fa`). Rust's `Graph::new` marks early acceptance when the
+children agree on a leaf. Crystal's candidate specializes the first byte of
+a resolved matcher only if EOI confirms a winner and every byte successor
+confirms the same winner with no possible later acceptance. It uses the
+existing entry dispatch and adds no membership row for these tokens.
+
+The release benchmark specializes both `=` and `;`. Declaring `==`
+alongside `=` preserves the general path for the shared prefix.
+The differential fixture compares widths, winners, misses and EOF at all
+54,321 offsets of the 11,111 byte strings of length zero through four over
+ten representative bytes. It includes a keyword/identifier tie, a
+two-byte UTF-8 literal, a binary literal, and an EOF-only rule. The
+existing release oracle also checks exact public spans against Rust.
+
+A replay of the generated tables and entry dispatch on the default round
+counted 11,000 general DFA iterations before and 5,000 after. Each of the
+2,000 punctuation tokens saved three transitions. The release binary's
+Mach-O text section grew by 64 bytes (1,626,996 to 1,627,060).
+
+| Input | Consumer | Phase 23 mean s | Phase 24 mean s | Paired wall change | Wall wins | Paired CPU change | Extended Crystal/Rust |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Default | count | 0.445 | 0.404 | -9.8% | 12/12 | -9.5% | 4.59× |
+| Default | checksum | 0.396 | 0.390 | -1.5% | 10/12 | -1.5% | 2.96× |
+| Long | count | 0.059 | 0.056 | -3.9% | 12/12 | -4.0% | 1.93× |
+| Long | checksum | 0.060 | 0.063 | -1.4% | 10/12 | -1.3% | 1.81× |
+| Mixed | count | 0.094 | 0.088 | -6.2% | 12/12 | -6.3% | 2.40× |
+| Mixed | checksum | 0.096 | 0.096 | -1.0% | 10/12 | -1.2% | 2.18× |
+
+Build with `make benchmark-release` on both revisions. Use
+`benchmarks/compare_pairs.py BASE CANDIDATE --pairs 12 --rounds N` via
+Python, with and without `--checksum`. Use 6,000 rounds on default input,
+500 with `LOGOS_BENCH_IDENTIFIER_BYTES=256` and 1,000 with
+`LOGOS_BENCH_MIXED_IDENTIFIER_BYTES=256`. The Rust comparison used four
+alternating pairs with 60,000, 11,000 and 18,000 rounds. All series had two
+warmups per executable. Raw paired wall and process CPU samples are in
+`temp/phase24/`.
+
+A second Phase 23/24 comparison used eight alternating pairs at 24,000
+default rounds, 4,500 long and 6,000 mixed. Changes below are paired
+medians. The short long-input checksum series included a slow candidate
+sample, which affected its arithmetic mean.
+
+| Input | Count wall | Count CPU | Checksum wall | Checksum CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Default | -9.8% | -9.7% | -2.0% | -1.5% |
+| Long | -4.4% | -4.7% | -1.4% | -1.4% |
+| Mixed | -6.5% | -7.2% | -2.4% | -1.8% |
+
+**Decision.** Keep the terminal shortcut. Count throughput improved across
+all three workloads. The smaller checksum gains make that consumer an
+important control for the public-path work.
+
 ## Queue
 
-Start [Phase 24](generated_lexer_performance.md#phase-24-prove-terminal-matches-and-return-early)
-with terminal punctuation and controls for extendible prefixes.
+Start [Phase 25](generated_lexer_performance.md#phase-25-reduce-the-measured-public-lexer-cost)
+by profiling both consumers on the Phase 24 baseline, including callback-free
+skips. Use the measured cost to select one public-path change.

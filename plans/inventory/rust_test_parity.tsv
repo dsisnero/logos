@@ -204,7 +204,7 @@ tests/tests/simple.rs::test::iterator	ported	spec/logos/simple_spec.cr	Exact ups
 tests/tests/simple.rs::test::keywords	ported	spec/logos/simple_spec.cr	Checks overlapping keywords and their spans.
 tests/tests/simple.rs::test::keywords_mix_identifiers	ported	spec/logos/simple_spec.cr	Checks the interleaved keyword and identifier stream with spans.
 tests/tests/simple.rs::test::numbers	ported	spec/logos/simple_spec.cr	Checks numeric slices and spans alongside the extras count.
-tests/tests/simple.rs::test::operators	ported	spec/logos/simple_spec.cr	Checks the six upstream operators and their spans.
+tests/tests/simple.rs::test::operators	ported	spec/logos/simple_spec.cr, spec/logos/codegen_priority_spec.cr, spec/fixtures/generated_terminal_entries.cr	Checks the six upstream operators and their spans. A differential generated-matcher fixture also tests one-byte punctuation and extendible operator prefixes at every offset.
 tests/tests/simple.rs::test::punctuation	ported	spec/logos/simple_spec.cr	Checks upstream punctuation tokens and their spans.
 tests/tests/simple.rs::test::spanned_iterator	ported	spec/logos/simple_spec.cr, spec/logos/navigation_spec.cr	Exact upstream token and byte-span sequence; navigation adds Unicode, errors and skipped trivia.
 tests/tests/simple.rs::test::uints	ported	spec/logos/simple_spec.cr	Checks the three upstream uint sizes, token spans, and per-token callback extras.
