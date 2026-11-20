@@ -65,6 +65,12 @@ require "../spec_helper"
       binary_resolved = Logos::Codegen.emit_matcher(binary, subpatterns, false, "ResolvedBinaryRun", resolve_priorities: true)
       binary_checked = Logos::Codegen.emit_matcher(binary, subpatterns, false, "CheckedBinaryRun")
 
+      quoted = JSON.parse([{kind: "regex", pattern: %q("([^"\\]|\\.)*")}].to_json).as_a
+      quoted_resolved = Logos::Codegen.emit_matcher(quoted, subpatterns, false, "ResolvedQuoted", resolve_priorities: true)
+      quoted_checked = Logos::Codegen.emit_matcher(quoted, subpatterns, false, "CheckedQuoted")
+      quoted_resolved.should contain("index = scan_run(input, index,")
+      quoted_checked.should_not contain("scan_run(")
+
       anchored = JSON.parse(<<-'JSON').as_a
         [
           {"kind":"regex","pattern":"k+","variant":"OrdinaryK","priority":1},
@@ -83,11 +89,26 @@ require "../spec_helper"
         file.puts resolved
         file.puts checked
         file.puts binary_resolved
+        file.puts quoted_checked
+        file.puts quoted_resolved
         file.puts binary_checked
         file.puts Logos::Codegen.emit_matcher(anchored, subpatterns, true, "AnchoredRun", resolve_priorities: true)
         file.puts <<-'CRYSTAL'
           resolved = Logos.generated_matcher?("ResolvedByteCheck") || raise "missing resolved matcher"
           checked = Logos.generated_matcher?("CheckedByteCheck") || raise "missing checked matcher"
+          fast_string = Logos.generated_matcher?("ResolvedQuoted").not_nil!
+          table_string = Logos.generated_matcher?("CheckedQuoted").not_nil!
+          {0, 1, 2, 3, 4, 5, 8, 257}.each do |width|
+            prefix = "!\"" + "a" * width
+            {"", "\"", "\\", "é\"", "\\\"x\""}.each do |suffix|
+              input = (prefix + suffix).to_slice
+              raise "quoted boundary differs" unless fast_string.call(input, 1) == table_string.call(input, 1)
+            end
+            256.times do |byte|
+              input = (prefix + String.new(Bytes[byte.to_u8]) + "\"").to_slice
+              raise "quoted byte differs" unless fast_string.call(input, 1) == table_string.call(input, 1)
+            end
+          end
           prefix = "p" * 1_024
           short = {prefix.bytesize, Regex::Automata::PatternID.new(3)}
           long = {prefix.bytesize + 3, Regex::Automata::PatternID.new(4)}

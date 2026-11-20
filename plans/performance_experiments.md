@@ -963,7 +963,51 @@ eight pairs on each workload and consumer. Only the long-identifier
 workload met the 2× target in the Phase 25 Rust comparison. JSON adds a
 different measured bottleneck. All experiments used the locked regex shards.
 
+## Phase 27. Byte loops inside nonaccepting states
+
+Baseline `f0f008c`, Crystal 1.22.3, arm64 macOS, vendored Logos v0.16.1
+(`c7d40fa`). Rust emits a membership loop at graph states with a self-edge
+in `logos-codegen/src/generator/fast_loop.rs`. The resolved Crystal scanner
+now reuses its four-byte membership loop inside a live, non-start state
+when a self-transition cannot update the previously saved winner. It stops
+on the first nonmember or at EOF. The table scanner processes that exit.
+There is one eligible state in the JSON grammar. The original grammar has
+none, so its generated source remains byte-identical (13,195 bytes).
+
+The red generation check required an interior call to the byte scanner.
+Differential specs compared all byte exits at eight run lengths, including
+incomplete escapes, UTF-8, earlier winners and EOF. Both release contracts
+passed. JSON generated source grew from 205,918 to 207,551 bytes. Its
+Mach-O text grew by 660 bytes, from 1,744,440 to 1,745,100.
+
+Release binaries ran serially, with two warmups each and all six orders
+of baseline, candidate and Rust. JSON scanned 135 tokens per round and
+the original workloads emitted 5,000. Times are candidate mean ± sample SD
+in seconds. Ratios are medians of within-round comparisons. Raw timings
+are under `temp/phase27/` on the measuring machine. Use
+`make benchmark-json-release benchmark-release` to produce the binaries
+and `benchmarks/compare_pairs.py` for paired comparisons.
+
+| Workload | Consumer | Rounds | Wall s | Wall vs baseline | CPU vs baseline | Wall vs Rust | CPU vs Rust |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| json | count | 60,000 | 0.218 ± 0.001 | 0.375× | 0.412× | 1.954× | 2.547× |
+| json | checksum | 60,000 | 0.236 ± 0.006 | 0.396× | 0.473× | 1.882× | 2.672× |
+| json-confirm | count | 180,000 | 0.664 ± 0.024 | 0.382× | 0.443× | 2.038× | 2.798× |
+| json-confirm | checksum | 180,000 | 0.684 ± 0.010 | 0.391× | 0.422× | 1.900× | 2.409× |
+| short | count | 6,000 | 0.326 ± 0.004 | 1.001× | 1.002× | 4.202× | 4.282× |
+| short | checksum | 6,000 | 0.377 ± 0.018 | 0.992× | 0.993× | 2.992× | 3.031× |
+| long | count | 500 | 0.054 ± 0.001 | 0.997× | 0.997× | 1.792× | 1.853× |
+| long | checksum | 500 | 0.059 ± 0.001 | 0.994× | 0.993× | 1.781× | 1.827× |
+| mixed | count | 1,000 | 0.083 ± 0.001 | 0.996× | 0.996× | 2.234× | 2.296× |
+| mixed | checksum | 1,000 | 0.096 ± 0.003 | 1.002× | 1.001× | 2.213× | 2.264× |
+
+**Decision.** Keep the interior byte loop. It materially reduces public JSON
+time in both series. The longer JSON count comparison still exceeds the
+2× wall-time target. The original grammar has identical generated code and
+executable text size (1,627,596 bytes). Its timings provide a noise control.
+
 ## Queue
 
-Start [Phase 27](generated_lexer_performance.md#phase-27-accelerate-repeated-dfa-states-inside-quoted-tokens)
-with an interior self-loop characterization and the JSON release oracle.
+[Phase 28](generated_lexer_performance.md#phase-28-specialize-keyword-and-identifier-forks)
+targets the shared keyword/identifier prefix that still enters the general
+scanner on the original short-token workload.

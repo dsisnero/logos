@@ -221,10 +221,23 @@ module Logos::Codegen
     end
   end
 
-  private def self.emit_entry_runs(io, entries) : Nil
+  # Repeating a nonaccepting state preserves any previously saved winner.
+  # The normal scanner handles the first transition out of the run and EOI.
+  private def self.append_interior_runs(members, start, transitions, class_count, byte_classes, winners)
+    runs = {} of Int32 => Int32
+    return runs unless winners
+    transitions.each_slice(class_count).with_index do |row, state|
+      next if state == 0 || state == start || winners[state] >= 0
+      next unless row.includes?(state)
+      runs[state] = members.size
+      byte_classes.each { |klass| members << (row[klass] == state ? 1_u8 : 0_u8) }
+    end
+    runs
+  end
+
+  private def self.emit_run_scanner(io, members) : Nil
     # Each generated row has 256 entries. Dispatch supplies its fixed base
     # and a nonnegative input index. The block and tail guard each read.
-    members = entries.compact_map(&.members).flatten
     return if members.empty?
     io << "  RUN_BYTES = #{static_array(members, "_u8")}\n"
     io << <<-'CRYSTAL'
@@ -260,6 +273,15 @@ module Logos::Codegen
       end
     end
     io << "      end\n    end\n"
+  end
+
+  private def self.emit_interior_dispatch(io, offsets) : Nil
+    return if offsets.empty?
+    io << "      case state\n"
+    offsets.each do |state, offset|
+      io << "      when #{state} then index = scan_run(input, index, #{offset}) if index >= 0\n"
+    end
+    io << "      end\n"
   end
 
   # Emit a source-level matcher using compact table lookups. The DFA is built
@@ -302,6 +324,8 @@ module Logos::Codegen
               end
 
     entries = entry_matches(start, transitions, class_count, byte_classes, eoi, winners)
+    members = entries.compact_map(&.members).flatten
+    interior_offsets = append_interior_runs(members, start, transitions, class_count, byte_classes, winners)
 
     String.build do |io|
       io << "module Logos::GeneratedMatchers::#{module_name}\n"
@@ -312,12 +336,14 @@ module Logos::Codegen
       io << "  MATCH_IDS = #{static_array(match_ids, "_i32")}\n"
       io << "  WINNERS = #{static_array(winners, "_i32")}\n" if winners
       io << "  START_STATE = #{start}\n  BYTE_CLASS_COUNT = #{class_count}\n\n"
-      emit_entry_runs(io, entries)
+      emit_run_scanner(io, members)
       io << "  def self.match(input : ::Bytes, start_index : Int32) : ::Logos::GeneratedMatch\n"
       io << "    return if start_index >= input.size\n"
       emit_entry_dispatch(io, entries)
       io << "    state = START_STATE\n    end_pos = -1\n    pattern_ids = nil.as(::Logos::GeneratedPatternIDs?)\n    pattern_id = nil.as(::Regex::Automata::PatternID?)\n    index = start_index\n"
-      io << "    loop do\n      eof = index == input.size\n"
+      io << "    loop do\n"
+      emit_interior_dispatch(io, interior_offsets)
+      io << "      eof = index == input.size\n"
       if winners
         io << "      next_state = eof ? EOI_TRANSITIONS.unsafe_fetch(state) : TRANSITIONS.unsafe_fetch(state * BYTE_CLASS_COUNT + BYTE_CLASSES.unsafe_fetch(input[index]))\n"
         io << "      winner = WINNERS.unsafe_fetch(next_state)\n      if winner >= 0\n        end_pos = index - start_index\n        pattern_id = ::Regex::Automata::PatternID.new(winner)\n      end\n"

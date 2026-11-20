@@ -1,6 +1,6 @@
 # Bringing the prebuilt Crystal lexer within 2× of Rust
 
-**In progress. Phase 26 is complete. Start with Phase 27.**
+**In progress. Phase 27 is complete. Start with Phase 28.**
 Success means the public, generated Crystal lexer takes at most twice the elapsed
 time of vendored Logos v0.16.1
 (`c7d40fa`) on **each** of the three matched workloads below. This target
@@ -163,6 +163,11 @@ current backend and investigating quoted-string scanning.
 
 ## Phase 27. Accelerate repeated DFA states inside quoted tokens
 
+**Complete.** The resolved scanner now skips repeated nonaccepting states
+with the four-byte membership loop. On shipped JSON the longer series took
+2.04× Rust time for count and 1.90× for checksum.
+[Phase 27 results](performance_experiments.md#phase-27-byte-loops-inside-nonaccepting-states).
+
 1. Use the shipped JSON release contract as the public oracle. Add a red
    characterization for an interior self-loop in the generated matcher and
    differential specs against the table scanner. Exercise every exit byte,
@@ -181,6 +186,26 @@ current backend and investigating quoted-string scanning.
    sizes. Keep the optimization only for a repeatable public gain with no
    reproducible regression. The resolved DFA already exposes these edges,
    so the first prototype belongs in Logos.
+
+## Phase 28. Specialize keyword and identifier forks
+
+The original short fixture still enters the general scanner on each `let`.
+Replaying its 22,000 bytes through the generated tables attributes all 5,000
+general scanner iterations to those 1,000 keywords. This measures dispatch
+frequency. The public cost saved still needs a paired benchmark.
+
+1. Compare `logos_rust/logos-codegen/src/generator/fork.rs` and the resolved
+   Crystal rows reached from a shared keyword/identifier prefix. Prototype
+   a bounded sequence of byte tests at token entry for a proven fork. Use
+   the existing scanner for ambiguous or unproved branches.
+2. Start with a red generation check and a differential stream covering
+   `l`, `le`, `let`, `let9`, a second competing keyword, Unicode and binary
+   exit bytes, EOF, explicit priorities and nonzero offsets. Exact keyword
+   recognition must preserve longest match and the identifier fallback.
+3. Compare current, candidate and vendored Rust on both consumers of the
+   short, long, mixed and JSON inputs. Record generated size and executable
+   text. Keep the specialization only for repeatable public improvement
+   beyond noise without a reproducible regression on the other inputs.
 
 ## Decision and handoff after each phase
 
