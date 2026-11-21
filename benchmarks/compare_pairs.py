@@ -9,18 +9,25 @@ import statistics
 import subprocess
 import time
 
+from benchmark_power import check_power
+
 
 def measure(binary, rounds, flags, expected):
     env = dict(os.environ, LOGOS_BENCH_ROUNDS=str(rounds))
+    power_before = check_power()
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     started = time.perf_counter()
     output = subprocess.check_output([binary.resolve(), *flags], env=env, text=True)
     elapsed = time.perf_counter() - started
     after = resource.getrusage(resource.RUSAGE_CHILDREN)
+    power_after = check_power()
     if output.strip() != str(expected):
         raise RuntimeError(f"{binary} emitted {output.strip()} (expected {expected})")
     cpu = (after.ru_utime - before.ru_utime) + (after.ru_stime - before.ru_stime)
-    return {"wall": elapsed, "cpu": cpu}
+    sample = {"wall": elapsed, "cpu": cpu}
+    if power_before is not None:
+        sample.update(power_before=power_before, power_after=power_after)
+    return sample
 
 
 def main():

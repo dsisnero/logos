@@ -193,6 +193,15 @@ exercise longer accepting runs in the matcher-only and public lexer binaries.
 See [the performance ledger](../plans/performance_experiments.md) for
 the measured baseline and timing commands.
 
+On macOS, the paired timing runner checks AC power, battery discharge, Low
+Power Mode, thermal state and reported CPU limits immediately before and
+after each sample. A
+failed check stops the comparison. Each saved sample includes both readings.
+The runner holds an idle-sleep assertion during the series. Wall and CPU
+times exclude the power checks. Run `python3 benchmarks/benchmark_power.py`
+to check power before building. Other platforms run without this macOS check.
+Background CPU load can still affect timings.
+
 ### JSON release benchmark
 
 Run `make benchmark-json-release` from the repository root. It builds
