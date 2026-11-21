@@ -1,6 +1,6 @@
 # Bringing the prebuilt Crystal lexer within 2× of Rust
 
-**In progress. Phase 27 is complete. Start with Phase 28.**
+**In progress. Phase 28 is complete. Start with Phase 29.**
 Success means the public, generated Crystal lexer takes at most twice the elapsed
 time of vendored Logos v0.16.1
 (`c7d40fa`) on **each** of the three matched workloads below. This target
@@ -189,10 +189,10 @@ with the four-byte membership loop. On shipped JSON the longer series took
 
 ## Phase 28. Specialize keyword and identifier forks
 
-The original short fixture still enters the general scanner on each `let`.
-Replaying its 22,000 bytes through the generated tables attributes all 5,000
-general scanner iterations to those 1,000 keywords. This measures dispatch
-frequency. The public cost saved still needs a paired benchmark.
+**Complete.** The generated lexer scans a proven identifier run once and
+checks keyword spelling only at the literal length. On AC power the longer
+short-token series reduced count time by 12.6%. The separate short checksum
+confirmation was flat. [Phase 28 measurements](performance_experiments.md#phase-28-keyword-and-identifier-forks).
 
 1. Compare `logos_rust/logos-codegen/src/generator/fork.rs` and the resolved
    Crystal rows reached from a shared keyword/identifier prefix. Prototype
@@ -206,6 +206,27 @@ frequency. The public cost saved still needs a paired benchmark.
    short, long, mixed and JSON inputs. Record generated size and executable
    text. Keep the specialization only for repeatable public improvement
    beyond noise without a reproducible regression on the other inputs.
+
+## Phase 29. Reduce repeated public dispatch for skipped tokens
+
+The original short workload emits 5,000 tokens across 9,000 matches,
+including 4,000 whitespace skips. Vendored Logos restarts the generated
+scanner from the root after a skip in
+`logos_rust/logos-codegen/src/generator/leaf.rs`. Crystal returns to
+`Lexer#next` and calls the token's lex method again.
+
+1. Profile the current short consumer and compare it with matched
+   punctuation inputs with and without whitespace. Measure how much time
+   the extra skip dispatch can save before changing the public path.
+2. Prototype a restart for proven callback-free generated skips. Characterize
+   leading, repeated and final skips, error and EOF spans, `Bytes` and
+   `String`, saved payloads, debug tracing and matcher replacement.
+   Preserve the public behavior of direct `Token.lex` calls. Route callbacks,
+   unresolved winners and custom registrations through their existing paths.
+3. Measure count and consuming checksums on short, long, mixed and shipped
+   JSON inputs. Compare callback controls and code size. Retain the change
+   only for a repeatable public gain on the skip-heavy input and no
+   reproducible regression on the others.
 
 ## Decision and handoff after each phase
 

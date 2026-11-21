@@ -211,14 +211,76 @@ module Logos::Codegen
     EntryMatch.new(classes, winner, members)
   end
 
-  private def self.entry_matches(start, transitions, class_count, byte_classes, eoi, winners) : Array(EntryMatch)
-    return [] of EntryMatch unless winners
+  private record KeywordFork, suffix : Bytes, winner : Int32, ordinary : Int32, offset : Int32
+
+  # The final keyword state must end at exactly the same byte as the
+  # ordinary run. Every continuing edge must resume that run's behavior.
+  private def self.keyword_exits?(state, id, ordinary, reference, rows, winners, eoi, terminal, start)
+    return false if state == start || state == 0
+    return false unless winners[eoi[state]] == id
+    rows[state].each_with_index.all? do |target, klass|
+      if terminal[reference[klass]]
+        target != start && terminal[target] && winners[target] == id
+      else
+        target != start && target != 0 && rows[target] == reference && winners[eoi[target]] == ordinary
+      end
+    end
+  end
+
+  private def self.keyword_fork(bytes, id, run, offset, rows, start, byte_classes, winners, eoi, terminal) : KeywordFork?
+    reference = rows[rows[start][run.classes.first]]
+    state = rows[start][byte_classes[bytes[0]]]
+    suffix = bytes[1..]
+    suffix.each do |byte|
+      return unless state != start && state != 0 && winners[eoi[state]] == run.winner
+      klass = byte_classes[byte]
+      return if terminal[reference[klass]]
+      # Every other byte must already take the ordinary run's transition.
+      row = rows[state]
+      return unless row.each_index.all? { |other| other == klass || row[other] == reference[other] }
+      state = row[klass]
+    end
+    if keyword_exits?(state, id, run.winner, reference, rows, winners, eoi, terminal, start)
+      KeywordFork.new(suffix, id, run.winner, offset)
+    end
+  end
+
+  private def self.short_keyword(pattern, byte_classes, counts) : Bytes?
+    return unless pattern["kind"].as_s == "token"
+    bytes = pattern["pattern"].as_s?.try(&.to_slice)
+    return unless bytes && (2..8).includes?(bytes.size)
+    # A literal byte comparison represents a DFA edge only for singleton classes.
+    bytes if bytes.all? { |byte| counts[byte_classes[byte]] == 1 }
+  end
+
+  private def self.keyword_forks(patterns, entries, rows, start, byte_classes, winners, eoi, terminal)
+    forks = {} of Int32 => KeywordFork
+    counts = byte_classes.tally
+    runs = entries.select(&.members)
+    patterns.each_with_index do |pattern, id|
+      bytes = short_keyword(pattern, byte_classes, counts)
+      next unless bytes
+      klass = byte_classes[bytes[0]]
+      ordinary = winners[eoi[rows[start][klass]]]
+      offset = runs.index { |run| run.winner == ordinary }
+      next unless offset && ordinary != id
+      if fork = keyword_fork(bytes, id, runs[offset], offset * 256, rows, start, byte_classes, winners, eoi, terminal)
+        forks[klass] = fork
+      end
+    end
+    forks
+  end
+
+  private def self.entry_paths(patterns, start, transitions, class_count, byte_classes, eoi, winners)
+    return {[] of EntryMatch, {} of Int32 => KeywordFork} unless winners
     rows = transitions.each_slice(class_count).to_a
     terminal = rows.map_with_index { |row, state| row.all?(&.zero?) && winners[eoi[state]] < 0 }
-    rows[start].each_index.group_by { |klass| rows[start][klass] }.compact_map do |entry, classes|
+    entries = rows[start].each_index.group_by { |klass| rows[start][klass] }.compact_map do |entry, classes|
       next if entry == 0 || entry == start
       entry_match(entry, classes, start, rows, eoi, winners, terminal, byte_classes)
     end
+    forks = keyword_forks(patterns, entries, rows, start, byte_classes, winners, eoi, terminal)
+    {entries, forks}
   end
 
   # Repeating a nonaccepting state preserves any previously saved winner.
@@ -258,8 +320,19 @@ module Logos::Codegen
     io << '\n'
   end
 
-  private def self.emit_entry_dispatch(io, entries) : Nil
-    return if entries.empty?
+  private def self.emit_keyword_fork(io, fork) : Nil
+    width = fork.suffix.size + 1
+    io << "        finish = scan_run(input, start_index + 1, #{fork.offset})\n"
+    io << "        if finish - start_index == #{width}"
+    fork.suffix.each_with_index do |byte, i|
+      io << " && input.unsafe_fetch(start_index + #{i + 1}) == #{byte}"
+    end
+    io << "\n          return {#{width}, ::Regex::Automata::PatternID.new(#{fork.winner})}\n        end\n"
+    io << "        return {finish - start_index, ::Regex::Automata::PatternID.new(#{fork.ordinary})}\n"
+  end
+
+  private def self.emit_entry_dispatch(io, entries, forks) : Nil
+    return if entries.empty? && forks.empty?
     io << "    if start_index >= 0\n      case BYTE_CLASSES.unsafe_fetch(input.unsafe_fetch(start_index))\n"
     row = 0
     entries.each do |entry|
@@ -271,6 +344,10 @@ module Logos::Codegen
       else
         io << "        return {1, ::Regex::Automata::PatternID.new(#{entry.winner})}\n"
       end
+    end
+    forks.each do |klass, fork|
+      io << "      when #{klass}\n"
+      emit_keyword_fork(io, fork)
     end
     io << "      end\n    end\n"
   end
@@ -323,7 +400,7 @@ module Logos::Codegen
                 end
               end
 
-    entries = entry_matches(start, transitions, class_count, byte_classes, eoi, winners)
+    entries, forks = entry_paths(patterns, start, transitions, class_count, byte_classes, eoi, winners)
     members = entries.compact_map(&.members).flatten
     interior_offsets = append_interior_runs(members, start, transitions, class_count, byte_classes, winners)
 
@@ -339,7 +416,7 @@ module Logos::Codegen
       emit_run_scanner(io, members)
       io << "  def self.match(input : ::Bytes, start_index : Int32) : ::Logos::GeneratedMatch\n"
       io << "    return if start_index >= input.size\n"
-      emit_entry_dispatch(io, entries)
+      emit_entry_dispatch(io, entries, forks)
       io << "    state = START_STATE\n    end_pos = -1\n    pattern_ids = nil.as(::Logos::GeneratedPatternIDs?)\n    pattern_id = nil.as(::Regex::Automata::PatternID?)\n    index = start_index\n"
       io << "    loop do\n"
       emit_interior_dispatch(io, interior_offsets)

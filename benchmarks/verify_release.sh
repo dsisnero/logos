@@ -8,7 +8,7 @@ matcher_only=$4
 
 # Exercise keyword priority, UTF-8 errors, skipped input and EOF.
 IFS= read -r benchmark_line < benchmarks/lexer_compare_input.txt
-cases=("$benchmark_line"$'\n' 'letter let let1 _a 0;' 'é = ? 99' 'let é😃?é' '' $' \n\t')
+cases=("$benchmark_line"$'\n' 'letter let let1 _a 0;' 'l le let let9 let_ lett LET leté' 'é = ? 99' 'let é😃?é' '' $' \n\t')
 # Exercise a long accepting run both at EOF and before a final dead byte.
 printf -v long_identifier '%0256d' 0
 long_identifier=${long_identifier//0/x}

@@ -186,7 +186,10 @@ require "../spec_helper"
           {"kind":"regex","pattern":"[a-z]+"},
           {"kind":"token","pattern":[195,169]},
           {"kind":"token","pattern":[255]},
-          {"kind":"regex","pattern":"!$"}
+          {"kind":"regex","pattern":"!$"},
+          {"kind":"token","pattern":"iff","priority":10},
+          {"kind":"token","pattern":"ix","priority":1},
+          {"kind":"token","pattern":"let"}
         ]
         JSON
       subpatterns = {} of String => String
@@ -194,6 +197,9 @@ require "../spec_helper"
       resolved = Logos::Codegen.emit_matcher(patterns, subpatterns, false, "ResolvedTerminals", resolve_priorities: true)
       resolved.should contain("return {1, ::Regex::Automata::PatternID.new(0)}")
       resolved.should_not contain("return {1, ::Regex::Automata::PatternID.new(1)}")
+      resolved.should contain("finish - start_index == 3")
+      resolved.should_not contain("return {2, ::Regex::Automata::PatternID.new(3)}") # iff can still win
+      resolved.should_not contain("return {2, ::Regex::Automata::PatternID.new(9)}")
       checked.should_not contain("return {1, ::Regex::Automata::PatternID")
 
       root = File.expand_path("../..", __DIR__)
