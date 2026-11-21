@@ -30,6 +30,13 @@ module Logos::Spec::GeneratedMatcher
     end
   end
 
+  Logos.define BinaryRestartToken do
+    utf8 false
+    skip_token " "
+    token "a", :A
+    token "b", :B
+  end
+
   Logos.define OffsetToken do
     token "a", :A
   end
@@ -138,6 +145,37 @@ describe "generated matchers" do
       stream.should eq([{"Number", 1, 0...1}, {"Plus", nil, 5...6}, {"error", nil, 6...7}])
       lexer.span.should eq(8...8)
       calls.should eq([0, 1, 2, 3, 5, 6, 7])
+    ensure
+      slot.registration = prior
+    end
+  end
+
+  it "steps over one direct skip and observes a matcher replacement during iterator skips" do
+    type = Logos::Spec::GeneratedMatcher::BinaryRestartToken
+    slot = Logos.generated_matcher_slot("BinaryRestartToken")
+    prior = slot.registration
+    calls = [] of Int32
+    replacement = ->(input : Bytes, offset : Int32) : Logos::GeneratedMatch do
+      calls << offset
+      case input[offset]?
+      when 32 then {1, Regex::Automata::PatternID.new(0)}
+      when 97 then {1, Regex::Automata::PatternID.new(2)}
+      end
+    end
+    first = ->(_input : Bytes, offset : Int32) : Logos::GeneratedMatch do
+      calls << offset
+      Logos.register_generated_matcher("BinaryRestartToken", replacement) if offset == 1
+      {1, Regex::Automata::PatternID.new(0)}
+    end
+    begin
+      Logos.register_generated_matcher("BinaryRestartToken", first)
+      lexer = type.lexer(Bytes[32, 32, 32, 97, 255, 32])
+      type.lex(lexer).should be_nil
+      lexer.span.should eq(0...1)
+      stream = lexer.spanned.map { |result, span| {result.ok? ? result.unwrap.to_s : "error", span} }.to_a
+      stream.should eq([{"B", 3...4}, {"error", 4...5}])
+      calls.should eq([0, 1, 2, 3, 4, 5])
+      lexer.span.should eq(6...6)
     ensure
       slot.registration = prior
     end

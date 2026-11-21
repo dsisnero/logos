@@ -1,6 +1,6 @@
 # Bringing the prebuilt Crystal lexer within 2× of Rust
 
-**In progress. Phase 28 is complete. Start with Phase 29.**
+**In progress. Phase 29 is complete. Start with Phase 30.**
 Success means the public, generated Crystal lexer takes at most twice the elapsed
 time of vendored Logos v0.16.1
 (`c7d40fa`) on **each** of the three matched workloads below. This target
@@ -209,6 +209,11 @@ confirmation was flat. [Phase 28 measurements](performance_experiments.md#phase-
 
 ## Phase 29. Reduce repeated public dispatch for skipped tokens
 
+**Complete.** Inlining the DSL lex method for grammars with callback-free
+skips lets LLVM compile the restart into the iterator loop. Longer short
+runs reduced count time by 13.8% and checksum time by 31.7%.
+[Phase 29 measurements](performance_experiments.md#phase-29-restart-after-plain-skips-inside-the-iterator-loop).
+
 The original short workload emits 5,000 tokens across 9,000 matches,
 including 4,000 whitespace skips. Vendored Logos restarts the generated
 scanner from the root after a skip in
@@ -227,6 +232,30 @@ scanner from the root after a skip in
    JSON inputs. Compare callback controls and code size. Retain the change
    only for a repeatable public gain on the skip-heavy input and no
    reproducible regression on the others.
+
+## Phase 30. Qualify a compact result for resolved generated matchers
+
+After Phase 29, the short-count profile placed 988 of 1,524 main-thread
+samples in `Lexer#next` (including inlined action and cursor work) and 479
+in the registered matcher. The arm64 caller receives the general match
+result in four registers and tests its outer and pattern-ID tags. A resolved
+single-winner DFA only needs to convey a hit, a failed prefix or a miss.
+The profile identifies the call boundary but does not isolate its cost.
+
+1. Compare the emitted single-winner path in `src/logos_codegen.cr` with
+   Rust's winner-to-action transition in `generator/leaf.rs`. Prototype a
+   compact result for this path and measure it through the public iterator
+   and scanner-only driver. Inspect the actual return convention before
+   attributing a timing difference to the smaller representation.
+2. Add red/green differential tests for a hit at EOF, a miss at the current
+   offset, a nonempty failed prefix, UTF-8 and binary errors, skips and
+   payload callbacks. Keep general and legacy registrations functional.
+   Validate the binding and observe replacement on the same live lexer.
+   Preserve debug output and single-call-per-offset behavior.
+3. Compare short, long, mixed, JSON and callback workloads against Phase 29
+   using both public consumers and verified AC power. Record executable text,
+   generated source size and the longer Rust comparisons. Keep the change
+   only for a repeatable public gain without a reproducible regression.
 
 ## Decision and handoff after each phase
 

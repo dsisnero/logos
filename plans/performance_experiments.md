@@ -1076,7 +1076,96 @@ count series it reduced elapsed time by 12.6%. It also reduced prefix-heavy
 checksum time by 23.2% and exact-keyword checksum time by 18.2%. The default
 fixture still exceeded twice the Rust wall time.
 
+## Phase 29. Restart after plain skips inside the iterator loop
+
+Baseline `06640ec`, Crystal 1.22.3 on arm64 macOS, vendored Logos v0.16.1
+(`c7d40fa`). Rust's `logos-codegen/src/generator/leaf.rs` calls `trivia`
+and restarts its root state after a skip. Crystal already has this loop in
+`Lexer#next`, where it sets the next span start and clears callback data.
+Arm64 disassembly showed an out-of-line call to `BenchmarkToken.lex` on
+every iteration for both benchmark consumers. The two-second default count
+profile put 580 of 1,298 main-thread samples in that lex method, 415 in the
+registered matcher and 231 in checked cursor movement. These are exclusive
+top-of-stack samples. They include work inside each method.
+
+In a baseline control, 5,000 semicolons took 0.083 s mean per sample to
+checksum. Adding a single skipped space after each took 0.133 s for the
+same token count and 2,400 scans. Scanning and cursor movement also contribute
+to the difference. The original short workload has 4,000 whitespace skips
+per 5,000 emitted tokens.
+
+The DSL now asks Crystal to inline the lex method when the grammar contains
+a callback-free skip. That puts the plain-action branch and iterator restart
+in the same compiled function. It reuses the existing handling of span
+starts, payloads, EOF and matcher replacement. Direct `Token.lex` still
+executes one match. Release disassembly went from two direct call sites for
+`BenchmarkToken.lex` to zero. The indirect call to the registered matcher
+still allows late replacement.
+
+A binary-source spec covers a direct skip followed by successive skips,
+a matcher that replaces itself during a skip, an invalid byte, and a final
+skip. It asserts exact match offsets, token and error spans and the EOF span.
+The text callback stream and its saved payloads passed. Baseline and candidate
+debug output for leading whitespace, a plain token, an error and a final
+skip matched exactly. Both Rust release contracts passed.
+
+Each row gives baseline and candidate mean wall seconds ± sample SD and
+median candidate/baseline ratios. Runs alternated order after one warmup
+in each order. Short, long and mixed inputs matched 5,000 tokens per scan.
+Shipped JSON matched 135. The callback control consumed the numeric
+payloads on the same 3,000-token fixture in both builds.
+
+| Workload | Rounds | Baseline wall s | Candidate wall s | Paired wall | Paired CPU | Wall wins |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| dense | 2,400 | 0.086 ± 0.008 | 0.079 ± 0.001 | 0.916× | 0.913× | 7/8 |
+| spaced | 2,400 | 0.138 ± 0.008 | 0.113 ± 0.001 | 0.824× | 0.822× | 8/8 |
+| short-count | 6,000 | 0.294 ± 0.004 | 0.253 ± 0.002 | 0.861× | 0.863× | 8/8 |
+| short-checksum | 6,000 | 0.397 ± 0.025 | 0.276 ± 0.003 | 0.696× | 0.697× | 8/8 |
+| long-count | 500 | 0.051 ± 0.001 | 0.049 ± 0.001 | 0.952× | 0.948× | 8/8 |
+| long-checksum | 500 | 0.061 ± 0.002 | 0.051 ± 0.000 | 0.838× | 0.836× | 8/8 |
+| mixed-count | 1,000 | 0.080 ± 0.001 | 0.071 ± 0.001 | 0.891× | 0.891× | 8/8 |
+| mixed-checksum | 1,000 | 0.099 ± 0.012 | 0.076 ± 0.001 | 0.783× | 0.783× | 8/8 |
+| json-count | 60,000 | 0.239 ± 0.004 | 0.240 ± 0.008 | 1.013× | 0.983× | 2/8 |
+| json-checksum | 60,000 | 0.250 ± 0.005 | 0.250 ± 0.002 | 0.996× | 0.994× | 4/8 |
+| callbacks | 1,600 | 0.120 ± 0.001 | 0.119 ± 0.003 | 1.001× | 0.988× | 3/8 |
+
+In six longer pairs at 24,000 rounds, short-token count and checksum took
+0.862× and 0.683× baseline wall time (0.862× and 0.681× CPU). Spaced
+punctuation at 9,600 rounds took 0.866× baseline wall time. All six pairs
+favored the candidate on each control. JSON count at 180,000 rounds was
+flat across ten pairs, with five wins, 1.001× wall time and 0.977× CPU.
+The callback control was also flat. The public benchmark gained 376 bytes
+of Mach-O text, JSON lost 104 bytes and callback text size was unchanged.
+
+| Candidate vs vendored Rust | Rounds | Count wall | Count CPU | Checksum wall | Checksum CPU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Short | 36,000 | 3.359× | 3.376× | 2.070× | 2.076× |
+| Long | 3,000 | 1.622× | 1.631× | 1.528× | 1.536× |
+| Mixed | 6,000 | 1.877× | 1.889× | 1.766× | 1.776× |
+
+These are medians of six alternating Crystal/Rust pairs after warmups.
+Both long and mixed inputs were within twice Rust wall time in this series.
+The short workload still exceeds the target for both consumers. The power
+guard checked each sample boundary. Raw wall and process CPU samples and
+the arm64 disassembly are under `temp/phase29/` on the measuring machine.
+Build with `make benchmark-release benchmark-json-release` and compare the
+saved binaries with `benchmarks/compare_pairs.py`.
+
+**Decision.** Keep the conditional inline annotation. It eliminates the
+out-of-line action call in the short release benchmark, and the larger
+skip-heavy comparisons confirmed the public gain.
+
+The optimized short-count profile placed 988 of 1,524 main-thread samples
+in the public iterator, 479 in the matcher and 55 in the caller. Cursor
+checks now inline into the iterator. Arm64 disassembly shows the caller
+testing the matcher proc context, making an indirect call, then moving four
+return registers and inspecting the result tags. That gives the next phase
+a specific comparison to make. All recorded timing endpoints reported AC
+power, 100% charge, Low Power Mode off, nominal thermal state and no
+reported CPU limit.
+
 ## Queue
 
-[Phase 29](generated_lexer_performance.md#phase-29-reduce-repeated-public-dispatch-for-skipped-tokens)
-qualifies restarting the generated lexer after a callback-free skip.
+[Phase 30](generated_lexer_performance.md#phase-30-qualify-a-compact-result-for-resolved-generated-matchers)
+qualifies a compact result for generated single-winner matchers on the short
+workload while preserving the general registration contract.

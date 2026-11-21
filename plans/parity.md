@@ -2,23 +2,23 @@
 
 ## Where we are
 
-- **Current focus** — Phase 28 specialized proven keyword/identifier forks.
-  The longer short-token count used 12.6% less wall time and took 3.69×
-  Rust time. The independent short checksum repeat was flat.
-  [Phase 28 measurements](performance_experiments.md#phase-28-keyword-and-identifier-forks).
+- **Current focus** — Phase 29 inlined the DSL lex method for grammars with
+  a callback-free skip. The longer short-token count and checksum took 13.8%
+  and 31.7% less wall time. Short input still takes 3.36× and 2.07× Rust
+  time. [Phase 29 measurements](performance_experiments.md#phase-29-restart-after-plain-skips-inside-the-iterator-loop).
 - **Next up**
-  1. [Phase 29](generated_lexer_performance.md#phase-29-reduce-repeated-public-dispatch-for-skipped-tokens).
-     Profile callback-free whitespace skips, then qualify a generated restart
-     against the public skip, cursor, span and callback contracts.
+  1. [Phase 30](generated_lexer_performance.md#phase-30-qualify-a-compact-result-for-resolved-generated-matchers).
+     Measure a compact result for the single-winner generated matcher
+     against the general result at the public iterator call site.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
   construction, source prebuild, and diagnostic timing.
-- **Gates** — Format, lint, and 315 specs pass. `make test-prebuilt` passes
+- **Gates** — Format, lint, and 316 specs pass. `make test-prebuilt` passes
   20 specs, including keyword exits for every byte. Both release
   contracts compare token streams against Rust. JSON also compares full
   callback payloads. Markdown and all inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `perf: recognize proven keywords after scanning an identifier run`.
+- **Last feature commit** — `perf: inline lexer dispatch for grammars with plain skips`.
 
 ## Scope and verification
 
@@ -303,9 +303,9 @@ The alternating mixed input improved by 55–57%, while the default workload
 regressed by 14–20%. Keep the existing generator, mixed benchmark mode,
 and threshold-adjacent boundary coverage.
 
-### Phases 22–29. Generated lexer performance
+### Phases 22–30. Generated lexer performance
 
-**In progress.** Phase 28 is complete. Start with Phase 29 in the [detailed implementation plan](generated_lexer_performance.md).
+**In progress.** Phase 29 is complete. Start with Phase 30 in the [detailed implementation plan](generated_lexer_performance.md).
 It covers the matched Rust benchmark, terminal and repeating-state code
 generation, public cursor costs and cross-grammar qualification.
 

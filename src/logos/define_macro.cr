@@ -443,6 +443,10 @@ module Logos
         @@validated_generated_binding = binding
       end
 
+      # Let the iterator restart a plain skip in its existing next loop.
+      {% if all_defs.any? { |item| item[:skip] && !item[:callback] } %}
+        @[AlwaysInline]
+      {% end %}
       def self.lex(__lexer : ::Logos::Lexer(self, {{ source_type }}, {{ extras_type }}, {{ error_type }})) : ::Logos::Result(self, {{ error_type }})?
         registration = @@generated_matcher_slot.registration
         if registration
