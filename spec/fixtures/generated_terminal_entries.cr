@@ -1,5 +1,12 @@
 checked = Logos.generated_matcher?("CheckedTerminals").not_nil!
 resolved = Logos.generated_matcher?("ResolvedTerminals").not_nil!
+# A truncated multibyte literal must retain its live prefix, while an
+# unmatched byte and a call at EOF both return nil through the general API.
+partial = Bytes[0, 195]
+raise "lost failed prefix at EOF" unless resolved.call(partial, 1) == Logos::GeneratedMiss.new(1)
+raise "unexpected match at EOF" unless resolved.call(partial, 2).nil?
+raise "unexpected unmatched byte" unless resolved.call(Bytes[0], 0).nil?
+raise "lost binary token at EOF" unless resolved.call(Bytes[255], 0) == {1, Regex::Automata::PatternID.new(6)}
 # Cover each distinguished byte, a generic identifier byte and an unmatched byte.
 alphabet = [59_u8, 61_u8, 105_u8, 102_u8, 120_u8, 195_u8, 169_u8, 255_u8, 33_u8, 0_u8]
 (0..4).each do |length|

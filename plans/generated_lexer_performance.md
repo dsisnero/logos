@@ -1,6 +1,6 @@
 # Bringing the prebuilt Crystal lexer within 2× of Rust
 
-**In progress. Phase 29 is complete. Start with Phase 30.**
+**In progress. Phase 30 is complete. Start with Phase 31.**
 Success means the public, generated Crystal lexer takes at most twice the elapsed
 time of vendored Logos v0.16.1
 (`c7d40fa`) on **each** of the three matched workloads below. This target
@@ -235,6 +235,9 @@ scanner from the root after a skip in
 
 ## Phase 30. Qualify a compact result for resolved generated matchers
 
+**Complete.** Both compact-result implementations slowed the public short-token workload.
+[Phase 30 measurements](performance_experiments.md#phase-30-compact-matcher-returns).
+
 After Phase 29, the short-count profile placed 988 of 1,524 main-thread
 samples in `Lexer#next` (including inlined action and cursor work) and 479
 in the registered matcher. The arm64 caller receives the general match
@@ -256,6 +259,30 @@ The profile identifies the call boundary but does not isolate its cost.
    using both public consumers and verified AC power. Record executable text,
    generated source size and the longer Rust comparisons. Keep the change
    only for a repeatable public gain without a reproducible regression.
+
+## Phase 31. Qualify checked cursor advancement on generated hits
+
+Generated hits and skips advance the cursor once per match. The Phase 29
+baseline counted 231 of 1,298 main-thread samples in `Lexer#bump`. After
+inlining, cursor work shares the iterator frame with other operations, so
+the earlier percentage is not a predicted speedup.
+
+1. Inspect the release instructions for the current hit path in
+   `src/logos/lexer.cr` and `String#boundary?` in `src/logos/source.cr`.
+   Compare with `logos_rust/src/lexer.rs::bump` and the string and byte
+   boundary checks in `logos_rust/src/source.rs`. Confirm which index and
+   boundary checks survive compilation. Use dense punctuation and spaced
+   punctuation to isolate per-match costs.
+2. Start with a failing characterization for the proposed checked path.
+   Exercise zero, signed backward bumps allowed by Crystal, overflow,
+   out-of-bounds widths, start and EOF, every UTF-8 continuation position,
+   binary offsets and a replacement matcher returning an invalid width.
+   Check the exception and the original span. Prototype one change that
+   reuses an already validated position without weakening those checks.
+3. Compare public counts and checksums with the Phase 30 production baseline
+   and vendored Rust. Include short, long, mixed, callback and JSON controls.
+   Confirm close results in a longer AC-powered series. Commit the checked
+   implementation only if the public gain repeats without a regression.
 
 ## Decision and handoff after each phase
 

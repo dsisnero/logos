@@ -1164,8 +1164,76 @@ a specific comparison to make. All recorded timing endpoints reported AC
 power, 100% charge, Low Power Mode off, nominal thermal state and no
 reported CPU limit.
 
+## Phase 30. Compact matcher returns
+
+**Decision.** Keep the Phase 29 implementation. Both prototypes passed the
+release contracts, but each slowed the public iterator on short input.
+
+Vendored Logos v0.16.1 (`c7d40fa`) emits the selected token or callback in
+`logos-codegen/src/generator/leaf.rs`. Crystal calls a replaceable matcher
+and then dispatches the action. We tested returning two Int32 fields (width
+and pattern ID) for single-winner matchers. A negative ID encoded either an
+empty miss or the width of a failed prefix. Unresolved winners continued to
+use the general result. On arm64, the compact call returned in two registers
+and the existing general call used four.
+
+The first prototype provided the general API through an adapter around the
+compact proc. The second registered a separate proc for each API and kept
+the compact hit path separate. The first scanner improved in isolation.
+Neither public iterator benefited. These timings measure the complete
+implementations, including changes to dispatch and compiler code layout.
+
+Median prototype/Phase 29 ratios follow. Each series used eight alternating
+pairs after warmups in both orders. Wall wins count the second prototype's
+pairs below 1.0. Both scanners ran 6,000 rounds. Short, long and mixed used
+6,000, 500 and 1,000 rounds respectively (5,000 tokens per round). JSON used
+60,000 rounds of 135 tokens and the callback control used 1,600 rounds of
+3,000 tokens. Short confirmation runs used 24,000 rounds.
+
+| Workload | Adapter wall | Adapter CPU | Direct wall | Direct CPU | Direct wins / pairs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| scanner | 0.958× | 0.957× | 1.171× | 1.173× | 0/8 |
+| adapter | 1.253× | 1.254× | 1.278× | 1.281× | 0/8 |
+| short-count | 1.120× | 1.119× | 1.189× | 1.187× | 0/8 |
+| short-checksum | 1.150× | 1.149× | 1.157× | 1.158× | 0/8 |
+| long-count | 1.025× | 1.028× | 1.075× | 1.077× | 0/8 |
+| long-checksum | 1.062× | 1.058× | 1.074× | 1.079× | 0/8 |
+| mixed-count | 1.097× | 1.096× | 1.139× | 1.141× | 0/8 |
+| mixed-checksum | 1.081× | 1.084× | 1.076× | 1.075× | 0/8 |
+| json-count | 1.043× | 1.048× | 1.050× | 1.026× | 0/8 |
+| json-checksum | 1.033× | 1.006× | 1.017× | 0.996× | 1/8 |
+| callbacks | 1.036× | 1.078× | 0.989× | 0.974× | 6/8 |
+| confirm-short-count | 1.136× | 1.136× | 1.149× | 1.134× | 0/8 |
+| confirm-short-checksum | 1.154× | 1.154× | 1.117× | 1.117× | 0/8 |
+
+Adapter short confirmation ranges were 1.116–1.157× for counting and 1.111–1.220× for checksums.
+Direct short confirmation ranges were 1.094–1.208× for counting and 1.078–1.177× for checksums.
+
+| Size in bytes | Phase 29 | Adapter | Direct |
+| --- | ---: | ---: | ---: |
+| Short benchmark generated source | 13,535 | 13,492 | 13,659 |
+| JSON generated source | 207,551 | 207,508 | 207,666 |
+| Public benchmark executable text | 1,628,288 | 1,629,044 | 1,633,684 |
+| JSON executable text | 1,744,996 | 1,745,588 | 1,753,640 |
+| Callback executable text | 1,632,444 | 1,632,900 | 1,636,112 |
+
+Fresh retained Crystal / vendored Rust ratios use six alternating pairs per consumer.
+
+| Input | Rounds | Count wall | Count CPU | Checksum wall | Checksum CPU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Short | 36,000 | 3.415× | 3.428× | 2.282× | 2.259× |
+| Long | 3,000 | 1.675× | 1.665× | 1.610× | 1.607× |
+| Mixed | 6,000 | 2.009× | 2.020× | 1.765× | 1.775× |
+
+The guard checked AC power, Low Power Mode, CPU limits and thermal state at
+both ends of each sample. A thermal warning discarded the incomplete series
+before retry. Raw samples, patches and disassembly are in `temp/phase30/`
+on the measuring machine. The Crystal executables used Crystal 1.22.3 with
+`--release`. The Rust reference used the project's locked
+release benchmark. The retained specs cover truncated UTF-8 prefixes, binary
+hits and misses at EOF, and a saved callback payload across matcher replacement.
+
 ## Queue
 
-[Phase 30](generated_lexer_performance.md#phase-30-qualify-a-compact-result-for-resolved-generated-matchers)
-qualifies a compact result for generated single-winner matchers on the short
-workload while preserving the general registration contract.
+[Phase 31](generated_lexer_performance.md#phase-31-qualify-checked-cursor-advancement-on-generated-hits)
+qualifies cursor advancement on generated hits and skips.

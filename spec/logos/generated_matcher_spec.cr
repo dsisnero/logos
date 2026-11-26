@@ -117,6 +117,37 @@ describe "generated matchers" do
     lexer.next.should be_a(Iterator::Stop)
   end
 
+  it "retains a saved payload when replacing a single-winner matcher on a live lexer" do
+    type = Logos::Spec::GeneratedMatcher::LiveRegistrationToken
+    slot = Logos.generated_matcher_slot("LiveRegistrationToken")
+    prior = slot.registration
+    calls = [] of Int32
+    initial = ->(input : Bytes, offset : Int32) : Logos::GeneratedMatch do
+      calls << offset
+      case input[offset]?
+      when 98 then {1, Regex::Automata::PatternID.new(1)}
+      when 32 then {1, Regex::Automata::PatternID.new(2)}
+      end
+    end
+    replacement = ->(_input : Bytes, offset : Int32) : Logos::GeneratedMatch do
+      calls << offset
+      {1, Regex::Automata::PatternID.new(0)}
+    end
+    begin
+      Logos.register_generated_matcher("LiveRegistrationToken", initial)
+      lexer = type.lexer(" b!")
+      saved = lexer.next.as(Logos::Result(Logos::Spec::GeneratedMatcher::LiveRegistrationToken, Nil))
+      lexer.span.should eq(1...2)
+      Logos.register_generated_matcher("LiveRegistrationToken", replacement)
+      lexer.next.as(Logos::Result(Logos::Spec::GeneratedMatcher::LiveRegistrationToken, Nil)).unwrap.should eq(Logos::Spec::GeneratedMatcher::LiveRegistrationToken::A)
+      lexer.span.should eq(2...3)
+      type.b_value!(saved).should eq(2)
+      calls.should eq([0, 1, 2])
+    ensure
+      slot.registration = prior
+    end
+  end
+
   it "calls a generated matcher once per offset across skips, callbacks and misses" do
     type = Logos::Spec::GeneratedMatcher::ActionPathToken
     slot = Logos.generated_matcher_slot("ActionPathToken")
