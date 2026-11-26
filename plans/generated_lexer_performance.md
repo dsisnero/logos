@@ -1,6 +1,6 @@
 # Bringing the prebuilt Crystal lexer within 2× of Rust
 
-**In progress. Phase 32 is complete. Start with Phase 33.**
+**In progress. Phase 33 is complete. Start with Phase 34.**
 Success means the public, generated Crystal lexer takes at most twice the elapsed
 time of vendored Logos v0.16.1
 (`c7d40fa`) on **each** of the three matched workloads below. This target
@@ -308,6 +308,8 @@ the earlier percentage is not a predicted speedup.
 
 ## Phase 33. Pack repeating-state byte tests into shared lookup tables
 
+**Complete.** Keep one byte per membership test. [Measurements](performance_experiments.md#phase-33-packed-byte-membership-tables).
+
 Crystal currently emits a 256-byte membership row per distinct run in
 `src/logos_codegen.cr`. The short benchmark has three rows and JSON has
 two. Vendored Rust's `add_test_to_lut` and `render_luts` in
@@ -327,6 +329,22 @@ four-byte loop so the comparison changes one thing at a time.
    and mixed inputs, with JSON, callbacks and punctuation controls.
    Confirm a public improvement in longer AC-powered pairs before adopting
    the packed tables. Record any code-size gain separately.
+
+## Phase 34. Qualify the vendor's eight-byte run loop
+
+1. Compare the four-byte `scan_run` emitted by `src/logos_codegen.cr` with
+   `fast_loop_macro(8)` in vendored `logos-codegen/src/generator/mod.rs`
+   and its scalar tail in `generator/fast_loop.rs`. Change only the block
+   width in the retained Phase 33 generator. Inspect the release instructions
+   and record how many bounds checks and conditional byte tests remain.
+2. Exercise exits at each lane of two consecutive eight-byte blocks, EOF
+   on both sides of the block boundary, nonzero starts, binary input, and
+   an unterminated interior run with a saved winner. Compare complete
+   results and failed-prefix widths with the checked scanner.
+3. Benchmark the scanner and the public lexer on identifier lengths around
+   eight and sixteen, then repeat short, 256-byte, mixed, JSON, callback
+   and punctuation controls against baseline and Rust. Retain a change
+   only for a repeatable public gain without a reproducible regression.
 
 ## Decision and handoff after each phase
 

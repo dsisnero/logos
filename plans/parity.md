@@ -2,18 +2,18 @@
 
 ## Where we are
 
-- **Current focus** — Phase 32 measured first-use binding validation and warm token iteration. Retain the existing binding validation. [Phase 32 measurements](performance_experiments.md#phase-32-out-of-line-prebuild-binding-validation).
+- **Current focus** — Phase 33 qualified Rust’s packed byte membership tables. Keep one byte per membership test. [Phase 33 measurements](performance_experiments.md#phase-33-packed-byte-membership-tables).
 - **Next up**
-  1. [Phase 33](generated_lexer_performance.md#phase-33-pack-repeating-state-byte-tests-into-shared-lookup-tables). Compare one-bit run membership tests from the vendored generator with the existing Crystal byte rows.
+  1. [Phase 34](generated_lexer_performance.md#phase-34-qualify-the-vendors-eight-byte-run-loop). Compare four- and eight-byte run loops on the same table layout.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
   construction, source prebuild, and diagnostic timing.
 - **Gates** — Format, lint, and 320 specs pass. `make test-prebuilt` passes
-  20 specs, including keyword exits for every byte. Both release
+  21 specs, including keyword exits for every byte. Both release
   contracts compare token streams against Rust. JSON also compares full
   callback payloads. Markdown and all inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `test: qualify out-of-line prebuild binding validation`.
+- **Last feature commit** — `test: qualify packed byte membership tables for generated runs`.
 
 ## Scope and verification
 
@@ -298,9 +298,9 @@ The alternating mixed input improved by 55–57%, while the default workload
 regressed by 14–20%. Keep the existing generator, mixed benchmark mode,
 and threshold-adjacent boundary coverage.
 
-### Phases 22–33. Generated lexer performance
+### Phases 22–34. Generated lexer performance
 
-**In progress.** Phase 32 is complete. Start with Phase 33 in the [detailed implementation plan](generated_lexer_performance.md).
+**In progress.** Phase 33 is complete. Start with Phase 34 in the [detailed implementation plan](generated_lexer_performance.md).
 It covers the matched Rust benchmark, terminal and repeating-state code
 generation, public cursor costs and cross-grammar qualification.
 

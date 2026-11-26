@@ -176,6 +176,33 @@ require "../spec_helper"
       end
     end
 
+    it "preserves overlapping and repeated byte classes across nine distinct runs" do
+      patterns = JSON.parse((0...10).map do |id|
+        member = ('a'.ord + id % 9).chr
+        {kind: "regex", pattern: "#{('A'.ord + id).chr}[0#{member}]*"}
+      end.to_json).as_a
+      patterns << JSON.parse(%q({"kind":"regex","pattern":"~[0a]+!"}))
+      subpatterns = {} of String => String
+      checked = Logos::Codegen.emit_matcher(patterns, subpatterns, false, "CheckedManyRuns")
+      resolved = Logos::Codegen.emit_matcher(patterns, subpatterns, false, "ResolvedManyRuns", resolve_priorities: true)
+      root = File.expand_path("../..", __DIR__)
+      directory = File.join(root, "temp")
+      FileUtils.mkdir_p(directory)
+      file = File.tempfile("many-runs", ".cr", dir: directory)
+      begin
+        file.puts %q(require "../src/logos")
+        file.puts checked, resolved
+        file.puts File.read(File.join(root, "spec/fixtures/generated_many_runs.cr"))
+        file.close
+        error = IO::Memory.new
+        status = Process.run("crystal", ["run", file.path], chdir: root, error: error)
+        raise error.to_s unless status.success?
+      ensure
+        file.close
+        file.delete
+      end
+    end
+
     it "returns proven one-byte terminals and preserves extendible prefixes" do
       patterns = JSON.parse(<<-'JSON').as_a
         [

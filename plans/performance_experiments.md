@@ -1372,6 +1372,79 @@ consistent gain across both consumers.
 
 All recorded samples began and ended on AC power with nominal thermal state, Low Power Mode off and no reported CPU limit. The timing drivers, release probes and raw samples are in `temp/phase32/` on the measuring host.
 
+## Phase 33. Packed byte membership tables
+
+Rust Logos v0.16.1 (`c7d40fa`) interns equal byte sets in
+`Generator::add_test_to_lut`. Each byte can belong to up to eight sets
+in a table. `render_luts` starts another 256-byte table for the ninth
+distinct set. The Crystal prototype used the same layout for entry runs,
+keyword forks and interior runs, leaving the four-byte scanner loop intact.
+
+The short benchmark's membership table fell from 768 to 256 bytes and JSON's
+from 512 to 256. Generated source sizes fell from 13,535 to 10,542 bytes and
+from 207,551 to 206,084 bytes respectively. Arm64 public executable text
+shrank by 104 bytes (JSON by 80 and scanner-only by 100). In the registered
+benchmark matcher the compiler replaced 20 zero-test branch sites with
+bit-test branches. Both versions contained 46 byte-load instructions.
+
+The nine-set fixture adds a repeated set and a shared member, then verifies
+winners and widths against the checked scanner and explicit expectations.
+Every possible exit byte is checked at a nonzero starting offset near the
+four-byte loop boundaries. An interior run checks failed prefixes and EOF.
+The initial size assertion failed with 2,560 bytes and passed with 512.
+
+Baseline `13b95f7`, Crystal 1.22.3 on arm64. Build with
+`make benchmark-release benchmark-json-release`. After two warmups per
+binary, alternate order in each pair. The table gives mean wall seconds
+and sample standard deviations, plus median paired time ratios. The
+5,000-token short, long and mixed workloads used 6,000, 500 and 1,000
+rounds. Punctuation used 2,400 rounds. JSON used 60,000 rounds of 135
+tokens and callbacks used 1,600 rounds of 3,000 tokens. Confirmation used
+24,000 short, 2,000 long, 4,000 mixed, 9,600 dense and 180,000 JSON rounds.
+
+| Input / consumer | Baseline wall s ± SD | Candidate wall s ± SD | Paired wall | Paired CPU | Wall wins |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| dense | 0.096 ± 0.006 | 0.106 ± 0.004 | 1.115× | 1.117× | 0/8 |
+| spaced | 0.117 ± 0.004 | 0.114 ± 0.005 | 0.970× | 0.972× | 6/8 |
+| scanner-short | 0.145 ± 0.006 | 0.145 ± 0.007 | 1.000× | 1.000× | 4/8 |
+| short-count | 0.291 ± 0.016 | 0.300 ± 0.034 | 0.992× | 0.994× | 5/8 |
+| short-checksum | 0.296 ± 0.013 | 0.293 ± 0.009 | 0.982× | 0.994× | 5/8 |
+| scanner-long | 0.039 ± 0.001 | 0.040 ± 0.002 | 1.007× | 1.014× | 4/8 |
+| long-count | 0.057 ± 0.003 | 0.058 ± 0.003 | 1.007× | 1.014× | 3/8 |
+| long-checksum | 0.069 ± 0.012 | 0.083 ± 0.036 | 1.035× | 1.031× | 4/8 |
+| scanner-mixed | 0.050 ± 0.002 | 0.050 ± 0.002 | 0.992× | 0.995× | 5/8 |
+| mixed-count | 0.075 ± 0.004 | 0.074 ± 0.004 | 0.976× | 0.977× | 6/8 |
+| mixed-checksum | 0.085 ± 0.003 | 0.085 ± 0.002 | 1.005× | 1.005× | 4/8 |
+| json-count | 0.255 ± 0.006 | 0.254 ± 0.005 | 1.001× | 1.033× | 4/8 |
+| json-checksum | 0.244 ± 0.007 | 0.246 ± 0.005 | 1.009× | 1.035× | 4/8 |
+| callbacks | 0.120 ± 0.003 | 0.123 ± 0.005 | 1.025× | 1.053× | 0/8 |
+| confirm-short-count | 1.087 ± 0.037 | 1.138 ± 0.032 | 1.060× | 1.044× | 2/6 |
+| confirm-short-checksum | 1.197 ± 0.028 | 1.189 ± 0.067 | 0.990× | 0.994× | 3/6 |
+| confirm-long-count | 0.192 ± 0.007 | 0.193 ± 0.004 | 1.002× | 1.002× | 3/6 |
+| confirm-long-checksum | 0.202 ± 0.005 | 0.203 ± 0.007 | 1.013× | 1.010× | 2/6 |
+| confirm-mixed-count | 0.341 ± 0.051 | 0.305 ± 0.024 | 0.867× | 0.925× | 4/6 |
+| confirm-mixed-checksum | 0.325 ± 0.019 | 0.323 ± 0.016 | 0.980× | 0.987× | 4/6 |
+| confirm-dense | 0.543 ± 0.463 | 0.370 ± 0.012 | 1.237× | 1.236× | 2/8 |
+| confirm-json-count | 0.669 ± 0.017 | 0.668 ± 0.012 | 0.994× | 1.009× | 5/6 |
+| confirm-json-checksum | 0.722 ± 0.007 | 0.724 ± 0.009 | 0.999× | 1.014× | 3/6 |
+
+| Packed candidate / Rust | Count wall | Count CPU | Checksum wall | Checksum CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Short | 3.474× | 3.476× | 2.597× | 2.537× |
+| Long | 1.766× | 1.741× | 1.604× | 1.617× |
+| Mixed | 1.949× | 1.968× | 1.773× | 1.784× |
+
+**Decision.** Retain the existing byte rows. In the longer comparisons the
+packed scanner's public short checksum took 0.990× baseline time and the
+long checksum took 1.013×. Dense punctuation took 1.237×, with
+6 of 8 pairs favoring baseline. The smaller tables produced no
+repeatable overall gain on the public short-token workload. Dense wall
+ratios ranged from 0.256× to 1.368× on the shared machine. All eight
+dense CPU pairs favored baseline (median 1.236×). The measurements
+establish the effect of these binaries without isolating its cause.
+
+All recorded samples began and ended on AC power, with nominal thermal state, Low Power Mode off and no reported CPU limit. Raw pairs, release binaries and disassembly are under `temp/phase33/` on the measuring host.
+
 ## Queue
 
-[Phase 33](generated_lexer_performance.md#phase-33-pack-repeating-state-byte-tests-into-shared-lookup-tables) measures the vendored byte-table packing scheme on Crystal scanners.
+[Phase 34](generated_lexer_performance.md#phase-34-qualify-the-vendors-eight-byte-run-loop) measures the vendor’s eight-byte unroll factor using the retained membership layout.
