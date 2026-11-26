@@ -1304,6 +1304,74 @@ retained implementation.
 
 Raw samples, disassembly and the timing driver are under `temp/phase31/` on the measuring host.
 
+## Phase 32. Out-of-line prebuild binding validation
+
+Rust Logos v0.16.1 (`c7d40fa`) generates its token actions in
+`logos-codegen/src/generator/leaf.rs`. Crystal also accepts matcher
+registrations at runtime and verifies a new binding against the active
+declaration on first use. The prototype put `@[NoInline]` on the DSL's
+`validate_generated_binding` method. The identity check still runs before
+the matcher at each offset. The new spec rejects a stale replacement twice
+on the same lexer, checks the diagnostic and span, restores the original
+binding and resumes. Incorrectly checking only the first registration
+made this spec fail.
+
+| Release code on arm64 | Baseline iterator bytes | Candidate iterator bytes | Baseline hash call sites | Candidate hash call sites |
+| --- | ---: | ---: | ---: | ---: |
+| BenchmarkToken | 9,544 | 7,488 | 55 | 0 |
+| JSON Token | 5,180 | 1,456 | 109 | 0 |
+
+Each iterator acquired one call site for the out-of-line validation method.
+The change in whole-executable text was +36 bytes for the public benchmark,
+−104 for JSON and +12 for callbacks. Code size measures layout, while the
+paired runs below measure its effect on the two paths.
+
+Built against `60016f1` with Crystal 1.22.3 and
+`make benchmark-release benchmark-json-release`. The first-token probe
+started its clock just before the first `next` on a fresh process's lexer
+for `"let"` and verified the token and span. Each pair alternated launch
+order. After two warmups, 24 pairs yielded median first-token times of 5.90 µs (baseline) and 4.08 µs (candidate).
+
+For throughput, the table reports means and sample standard deviations in
+seconds, plus medians of paired time ratios. Each binary warmed up twice.
+The short, long and mixed series used 6,000, 500 and 1,000 rounds of 5,000
+tokens. Dense and spaced punctuation used 2,400 rounds of 5,000 semicolons.
+JSON used 60,000 rounds of 135 tokens and callbacks used 1,600 rounds of
+3,000. Longer comparisons used 24,000 short, 9,600 dense and 180,000 JSON rounds.
+
+| Input / consumer | Baseline wall s ± SD | Candidate wall s ± SD | Paired wall | Paired CPU | Wall wins |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| dense | 0.086 ± 0.007 | 0.090 ± 0.002 | 1.064× | 1.065× | 2/8 |
+| spaced | 0.117 ± 0.002 | 0.113 ± 0.002 | 0.975× | 0.974× | 8/8 |
+| short-count | 0.259 ± 0.004 | 0.255 ± 0.005 | 0.984× | 0.983× | 7/8 |
+| short-checksum | 0.321 ± 0.051 | 0.312 ± 0.018 | 1.042× | 1.044× | 3/8 |
+| long-count | 0.063 ± 0.005 | 0.062 ± 0.004 | 1.020× | 0.994× | 3/8 |
+| long-checksum | 0.066 ± 0.003 | 0.063 ± 0.002 | 0.982× | 0.994× | 5/8 |
+| mixed-count | 0.110 ± 0.032 | 0.106 ± 0.029 | 0.983× | 0.943× | 6/8 |
+| mixed-checksum | 0.082 ± 0.003 | 0.081 ± 0.002 | 0.987× | 0.987× | 6/8 |
+| json-count | 0.239 ± 0.003 | 0.236 ± 0.002 | 0.987× | 0.989× | 8/8 |
+| json-checksum | 0.251 ± 0.002 | 0.246 ± 0.003 | 0.972× | 0.980× | 7/8 |
+| callbacks | 0.122 ± 0.001 | 0.121 ± 0.001 | 0.989× | 0.990× | 6/8 |
+| confirm-short-count | 1.068 ± 0.026 | 1.043 ± 0.024 | 0.985× | 0.984× | 5/6 |
+| confirm-short-checksum | 1.157 ± 0.015 | 1.218 ± 0.034 | 1.050× | 1.048× | 0/6 |
+| confirm-dense | 0.531 ± 0.079 | 0.564 ± 0.061 | 1.063× | 1.064× | 2/8 |
+| confirm-json-count | 1.579 ± 0.118 | 1.600 ± 0.142 | 1.005× | 0.986× | 3/6 |
+| confirm-json-checksum | 1.823 ± 0.138 | 1.728 ± 0.200 | 0.938× | 0.915× | 4/6 |
+
+| Candidate / vendored Rust | Rounds | Count wall | Count CPU | Checksum wall | Checksum CPU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Short | 24,000 | 3.635× | 3.637× | 2.664× | 2.530× |
+| Long | 2,000 | 1.652× | 1.651× | 1.520× | 1.519× |
+| Mixed | 4,000 | 2.052× | 2.047× | 1.747× | 1.762× |
+
+**Decision.** Retain the existing production implementation. In all six
+longer pairs the public short checksum regressed, with median wall and CPU
+increases of 5.0% and 4.8%. Short count improved by 1.5%. The smaller
+iterator and lower median first-token latency did not translate to a
+consistent gain across both consumers.
+
+All recorded samples began and ended on AC power with nominal thermal state, Low Power Mode off and no reported CPU limit. The timing drivers, release probes and raw samples are in `temp/phase32/` on the measuring host.
+
 ## Queue
 
-[Phase 32](generated_lexer_performance.md#phase-32-keep-binding-validation-out-of-the-generated-iterator-loop) qualifies moving binding validation out of the generated iterator loop.
+[Phase 33](generated_lexer_performance.md#phase-33-pack-repeating-state-byte-tests-into-shared-lookup-tables) measures the vendored byte-table packing scheme on Crystal scanners.

@@ -1,6 +1,6 @@
 # Bringing the prebuilt Crystal lexer within 2× of Rust
 
-**In progress. Phase 31 is complete. Start with Phase 32.**
+**In progress. Phase 32 is complete. Start with Phase 33.**
 Success means the public, generated Crystal lexer takes at most twice the elapsed
 time of vendored Logos v0.16.1
 (`c7d40fa`) on **each** of the three matched workloads below. This target
@@ -288,6 +288,8 @@ the earlier percentage is not a predicted speedup.
 
 ## Phase 32. Keep binding validation out of the generated iterator loop
 
+**Complete.** Retain the existing binding validation. [Measurements](performance_experiments.md#phase-32-out-of-line-prebuild-binding-validation).
+
 1. Inspect the release body of `Lexer#next` for the benchmark token and
    shipped JSON. Identify the instructions that construct manifest metadata
    and call binding validation. Separate the cost on the first token from
@@ -303,6 +305,28 @@ the earlier percentage is not a predicted speedup.
    JSON and callback timings against the retained Phase 31 baseline.
    Measure first-token latency separately from the warm loop. Retain the
    change only for a repeatable public gain without a regression.
+
+## Phase 33. Pack repeating-state byte tests into shared lookup tables
+
+Crystal currently emits a 256-byte membership row per distinct run in
+`src/logos_codegen.cr`. The short benchmark has three rows and JSON has
+two. Vendored Rust's `add_test_to_lut` and `render_luts` in
+`logos-codegen/src/generator/mod.rs` encode up to eight membership tests
+in each table byte. Test that representation with the existing Crystal
+four-byte loop so the comparison changes one thing at a time.
+
+1. Verify the bit assignment and ninth-row rollover against the vendored
+   generator. Characterize overlapping and duplicate rows, all 256 input
+   bytes, an empty input, and exits just before and after the four-byte
+   loop boundary. Compare complete hits and failed-prefix widths with the
+   checked table scanner at nonzero offsets.
+2. Emit the table offset and bit mask for each proven entry, keyword fork
+   and interior run. Preserve the existing general DFA fallback. Verify
+   the generated source, binary size, and compiled byte-test instructions.
+3. Measure scanner-only and public counts and checksums on short, long
+   and mixed inputs, with JSON, callbacks and punctuation controls.
+   Confirm a public improvement in longer AC-powered pairs before adopting
+   the packed tables. Record any code-size gain separately.
 
 ## Decision and handoff after each phase
 

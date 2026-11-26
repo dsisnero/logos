@@ -117,6 +117,41 @@ describe "generated matchers" do
     lexer.next.should be_a(Iterator::Stop)
   end
 
+  it "revalidates a replacement binding before calling the matcher and can resume after failure" do
+    name = "LiveRegistrationToken"
+    slot = Logos.generated_matcher_slot(name)
+    prior = slot.registration
+    rules = [{"pattern" => "a"}, {"pattern" => "b"}, {"pattern" => " "}]
+    subpatterns = [] of {String, String, Bool}
+    valid = Logos::GeneratedBinding.new(true, rules, subpatterns)
+    invalid = Logos::GeneratedBinding.new(true, rules.reverse, subpatterns)
+    calls = [] of Int32
+    matcher = ->(_input : Bytes, offset : Int32) : Logos::GeneratedMatch do
+      calls << offset
+      {1, Regex::Automata::PatternID.new(0)}
+    end
+
+    begin
+      Logos.register_generated_matcher(name, matcher, binding: valid)
+      lexer = Logos::Spec::GeneratedMatcher::LiveRegistrationToken.lexer("aa")
+      lexer.next.as(Logos::Result(Logos::Spec::GeneratedMatcher::LiveRegistrationToken, Nil)).unwrap.should eq(Logos::Spec::GeneratedMatcher::LiveRegistrationToken::A)
+      lexer.span.should eq(0...1)
+      Logos.register_generated_matcher(name, matcher, binding: invalid)
+      2.times do
+        error = expect_raises(Exception) { lexer.next }
+        error.message.should eq("Generated matcher binding for LiveRegistrationToken differs at rule 0 pattern. Regenerate the matcher from matching rules.")
+        lexer.span.should eq(1...1)
+        calls.should eq([0])
+      end
+      Logos.register_generated_matcher(name, matcher, binding: valid)
+      lexer.next.as(Logos::Result(Logos::Spec::GeneratedMatcher::LiveRegistrationToken, Nil)).unwrap.should eq(Logos::Spec::GeneratedMatcher::LiveRegistrationToken::A)
+      lexer.span.should eq(1...2)
+      calls.should eq([0, 1])
+    ensure
+      slot.registration = prior
+    end
+  end
+
   it "retains a saved payload when replacing a single-winner matcher on a live lexer" do
     type = Logos::Spec::GeneratedMatcher::LiveRegistrationToken
     slot = Logos.generated_matcher_slot("LiveRegistrationToken")
