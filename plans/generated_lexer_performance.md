@@ -1,6 +1,6 @@
 # Bringing the prebuilt Crystal lexer within 2× of Rust
 
-**In progress. Phase 30 is complete. Start with Phase 31.**
+**In progress. Phase 31 is complete. Start with Phase 32.**
 Success means the public, generated Crystal lexer takes at most twice the elapsed
 time of vendored Logos v0.16.1
 (`c7d40fa`) on **each** of the three matched workloads below. This target
@@ -262,6 +262,8 @@ The profile identifies the call boundary but does not isolate its cost.
 
 ## Phase 31. Qualify checked cursor advancement on generated hits
 
+**Complete.** Keep the Phase 30 cursor implementation. [Measurements](performance_experiments.md#phase-31-checked-cursor-advancement).
+
 Generated hits and skips advance the cursor once per match. The Phase 29
 baseline counted 231 of 1,298 main-thread samples in `Lexer#bump`. After
 inlining, cursor work shares the iterator frame with other operations, so
@@ -283,6 +285,24 @@ the earlier percentage is not a predicted speedup.
    and vendored Rust. Include short, long, mixed, callback and JSON controls.
    Confirm close results in a longer AC-powered series. Commit the checked
    implementation only if the public gain repeats without a regression.
+
+## Phase 32. Keep binding validation out of the generated iterator loop
+
+1. Inspect the release body of `Lexer#next` for the benchmark token and
+   shipped JSON. Identify the instructions that construct manifest metadata
+   and call binding validation. Separate the cost on the first token from
+   the cost on subsequent tokens. Rust generates the actions at build time
+   in `logos-codegen/src/generator/leaf.rs`. Crystal additionally checks
+   that a prebuilt matcher still describes the active token declaration.
+2. Prototype keeping metadata construction and validation in an out-of-line
+   method. Keep the identity check in the iterator so a replacement
+   registration is observed immediately. Exercise a matching binding,
+   a mismatching replacement on a live lexer, and recovery with the original
+   binding. Assert exact errors and spans before and after replacement.
+3. Compare iterator text size and warm public short-token, long, mixed,
+   JSON and callback timings against the retained Phase 31 baseline.
+   Measure first-token latency separately from the warm loop. Retain the
+   change only for a repeatable public gain without a regression.
 
 ## Decision and handoff after each phase
 

@@ -232,6 +232,28 @@ describe "generated matchers" do
     end
   end
 
+  it "rejects invalid replacement widths at a nonzero token start" do
+    type = Logos::Spec::GeneratedMatcher::LiveRegistrationToken
+    slot = Logos.generated_matcher_slot("LiveRegistrationToken")
+    prior = slot.registration
+    initial = ->(_input : Bytes, _offset : Int32) : Logos::GeneratedMatch { {1, Regex::Automata::PatternID.new(0)} }
+    begin
+      {-1, 1, 2, 3, 5, Int32::MAX}.each do |width|
+        Logos.register_generated_matcher("LiveRegistrationToken", initial)
+        lexer = type.lexer("a😀")
+        lexer.next.as(Logos::Result(Logos::Spec::GeneratedMatcher::LiveRegistrationToken, Nil)).unwrap.should eq(Logos::Spec::GeneratedMatcher::LiveRegistrationToken::A)
+        replacement = ->(_input : Bytes, _offset : Int32) : Logos::GeneratedMatch do
+          {width, Regex::Automata::PatternID.new(0)}
+        end
+        Logos.register_generated_matcher("LiveRegistrationToken", replacement)
+        expect_raises(Exception, "Invalid Lexer bump") { lexer.next }
+        lexer.span.should eq(1...1)
+      end
+    ensure
+      slot.registration = prior
+    end
+  end
+
   it "scans the original input at the current lexer offset" do
     lexer = Logos::Spec::GeneratedMatcher::OffsetToken.lexer("aa")
 

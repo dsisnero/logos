@@ -1233,7 +1233,77 @@ on the measuring machine. The Crystal executables used Crystal 1.22.3 with
 release benchmark. The retained specs cover truncated UTF-8 prefixes, binary
 hits and misses at EOF, and a saved callback payload across matcher replacement.
 
+## Phase 31. Checked cursor advancement
+
+Vendored Logos v0.16.1 (`c7d40fa`) uses an unsigned public bump, then checks
+`is_char_boundary` for strings or the slice length for bytes
+(`src/lexer.rs` and `src/source.rs`). Crystal also accepts backward movement
+within the current token and must preserve the span on failure. Its release
+iterator checked the widened position against the cached slice size, then
+loaded the string length and compared the index again before testing the byte.
+The prototype reused the checked position. For strings it tested the cached
+byte only at interior offsets. For binary input the bounds check sufficed.
+Other source types retained their own boundary predicate.
+
+As a negative control, dropping the boundary predicate produced four focused
+spec failures. Restoring continuation-byte validation passed all 14 focused
+examples. The new cases exercise all continuation positions in two-, three-
+and four-byte scalars, zero and backward movement, signed extremes, binary
+offsets and invalid replacement widths after a token. Both release contracts
+also checked the output against Rust.
+
+The baseline was `9389b56`. Built serially with Crystal 1.22.3
+(`make benchmark-release benchmark-json-release`), the binaries ran in
+alternating order after two warmups each. Each sample used the wall and
+child CPU measurements and power checks in `benchmarks/compare_pairs.py`.
+Punctuation inputs used 5,000 semicolons, dense or space-separated, for
+2,400 rounds. The 5,000-token short, long and mixed fixtures ran for 6,000,
+500 and 1,000 rounds. JSON used 60,000 rounds of 135 tokens and callbacks
+1,600 rounds of 3,000 tokens. Confirmation used 24,000 short rounds and 9,600 punctuation rounds.
+
+| Input / consumer | Baseline wall s ± SD | Candidate wall s ± SD | Paired wall | Paired CPU | Wall wins |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| dense | 0.079 ± 0.003 | 0.128 ± 0.001 | 1.646× | 1.649× | 0/8 |
+| spaced | 0.118 ± 0.006 | 0.107 ± 0.004 | 0.909× | 0.907× | 7/8 |
+| short-count | 0.255 ± 0.004 | 0.250 ± 0.004 | 0.981× | 0.979× | 7/8 |
+| short-checksum | 0.274 ± 0.007 | 0.265 ± 0.003 | 0.960× | 0.960× | 7/8 |
+| long-count | 0.050 ± 0.001 | 0.050 ± 0.001 | 1.021× | 1.018× | 1/8 |
+| long-checksum | 0.051 ± 0.001 | 0.049 ± 0.000 | 0.963× | 0.964× | 8/8 |
+| mixed-count | 0.073 ± 0.006 | 0.072 ± 0.004 | 1.006× | 1.004× | 3/8 |
+| mixed-checksum | 0.082 ± 0.009 | 0.077 ± 0.006 | 0.954× | 0.954× | 6/8 |
+| json-count | 0.235 ± 0.007 | 0.237 ± 0.007 | 1.017× | 0.959× | 3/8 |
+| json-checksum | 0.255 ± 0.017 | 0.254 ± 0.017 | 1.009× | 1.036× | 2/8 |
+| callbacks | 0.120 ± 0.003 | 0.118 ± 0.002 | 0.978× | 0.944× | 6/8 |
+| confirm-short-count | 1.022 ± 0.019 | 1.017 ± 0.037 | 0.988× | 0.988× | 4/6 |
+| confirm-short-checksum | 1.143 ± 0.057 | 1.070 ± 0.013 | 0.949× | 0.949× | 6/6 |
+| confirm-dense | 0.350 ± 0.136 | 0.691 ± 0.464 | 1.710× | 1.694× | 0/6 |
+| confirm-spaced | 0.685 ± 0.134 | 0.656 ± 0.130 | 0.959× | 0.957× | 5/6 |
+
+| Candidate / Rust | Rounds | Count wall | Count CPU | Checksum wall | Checksum CPU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Short | 24,000 | 3.422× | 3.380× | 2.618× | 2.305× |
+| Long | 2,000 | 1.689× | 1.698× | 1.467× | 1.473× |
+| Mixed | 4,000 | 1.907× | 1.921× | 1.721× | 1.733× |
+
+**Decision.** Retain the Phase 30 implementation. In the six longer pairs,
+dense punctuation took 1.710× baseline wall time (range
+1.653–2.606×). Spaced punctuation took 0.959×, and the
+short checksum took 0.949×. The dense regression repeated
+on every run. Disassembly confirmed that the candidate removed the string
+length reload and second bounds check before the interior byte load.
+Wall times varied more on the shared machine in the longer runs. The dense
+CPU median also rose 69.4%. All 296 recorded samples began and ended on AC
+power with Low Power Mode off, nominal thermal state and no reported CPU limit.
+The instruction changes alone do not explain the dense regression.
+
+Executable text shrank by 184 bytes in the public benchmark, 296 bytes
+in JSON and 72 bytes in the callback driver. The generated matcher source
+was identical. The Rust ratios above describe the rejected candidate.
+The [Phase 30 comparisons](#phase-30-compact-matcher-returns) describe the
+retained implementation.
+
+Raw samples, disassembly and the timing driver are under `temp/phase31/` on the measuring host.
+
 ## Queue
 
-[Phase 31](generated_lexer_performance.md#phase-31-qualify-checked-cursor-advancement-on-generated-hits)
-qualifies cursor advancement on generated hits and skips.
+[Phase 32](generated_lexer_performance.md#phase-32-keep-binding-validation-out-of-the-generated-iterator-loop) qualifies moving binding validation out of the generated iterator loop.

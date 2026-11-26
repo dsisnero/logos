@@ -2,22 +2,18 @@
 
 ## Where we are
 
-- **Current focus** — Phase 30 retained the Phase 29 matcher. Returning a
-  resolved hit in two arm64 registers slowed public short-token counts in
-  both prototypes. [Phase 30 measurements](performance_experiments.md#phase-30-compact-matcher-returns).
+- **Current focus** — Phase 31 measured the cost of checking generated hit and skip widths. Keep the Phase 30 cursor implementation. [Phase 31 measurements](performance_experiments.md#phase-31-checked-cursor-advancement).
 - **Next up**
-  1. [Phase 31](generated_lexer_performance.md#phase-31-qualify-checked-cursor-advancement-on-generated-hits).
-     Identify the cursor checks that survive release compilation and measure
-     whether a generated hit can reuse an already validated position.
+  1. [Phase 32](generated_lexer_performance.md#phase-32-keep-binding-validation-out-of-the-generated-iterator-loop). Measure the effect of keeping first-use binding validation out of the generated iterator loop.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
   construction, source prebuild, and diagnostic timing.
-- **Gates** — Format, lint, and 317 specs pass. `make test-prebuilt` passes
+- **Gates** — Format, lint, and 319 specs pass. `make test-prebuilt` passes
   20 specs, including keyword exits for every byte. Both release
   contracts compare token streams against Rust. JSON also compares full
   callback payloads. Markdown and all inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `test: qualify compact matcher returns against the public lexer`.
+- **Last feature commit** — `test: qualify checked cursor advancement on generated hits`.
 
 ## Scope and verification
 
@@ -302,9 +298,9 @@ The alternating mixed input improved by 55–57%, while the default workload
 regressed by 14–20%. Keep the existing generator, mixed benchmark mode,
 and threshold-adjacent boundary coverage.
 
-### Phases 22–31. Generated lexer performance
+### Phases 22–32. Generated lexer performance
 
-**In progress.** Phase 30 is complete. Start with Phase 31 in the [detailed implementation plan](generated_lexer_performance.md).
+**In progress.** Phase 31 is complete. Start with Phase 32 in the [detailed implementation plan](generated_lexer_performance.md).
 It covers the matched Rust benchmark, terminal and repeating-state code
 generation, public cursor costs and cross-grammar qualification.
 

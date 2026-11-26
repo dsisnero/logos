@@ -37,6 +37,35 @@ describe Logos::Lexer do
     binary.remainder_bytes.to_unsafe.should eq(bytes.to_unsafe + 1)
   end
 
+  it "checks signed bumps before committing the byte span" do
+    source = "aé€😀"
+    text = Logos::Lexer(Logos::Spec::DummyToken, String, Logos::NoExtras, Nil).new(source)
+    binary = Logos::Lexer(Logos::Spec::DummyToken, Bytes, Logos::NoExtras, Nil).new(source.to_slice)
+    boundaries = [0, 1, 3, 6, 10]
+
+    (0..source.bytesize).each do |offset|
+      if boundaries.includes?(offset)
+        text.bump(offset)
+        text.span.should eq(0...offset)
+        text.bump(-offset)
+      else
+        expect_raises(Exception, "Invalid Lexer bump") { text.bump(offset) }
+      end
+      text.span.should eq(0...0)
+      binary.bump(offset)
+      binary.span.should eq(0...offset)
+      binary.bump(-offset)
+    end
+
+    {text, binary}.each do |lexer|
+      lexer.bump(source.bytesize)
+      {1, Int32::MAX, Int32::MIN}.each do |width|
+        expect_raises(Exception, "Invalid Lexer bump") { lexer.bump(width) }
+        lexer.span.should eq(0...source.bytesize)
+      end
+    end
+  end
+
   it "can iterate over tokens" do
     lexer = Logos::Lexer(Logos::Spec::DummyToken, String, Logos::NoExtras, Nil).new("")
     lexer.next.should eq(Iterator::Stop::INSTANCE)
