@@ -109,6 +109,22 @@ require "../spec_helper"
               raise "quoted byte differs" unless fast_string.call(input, 1) == table_string.call(input, 1)
             end
           end
+          # Keep bytes after the exit so that the scanner tests each lane
+          # in its block loop. With a short input the scalar tail can hide a
+          # skipped comparison. An interior q run must preserve the p winner.
+          (0..17).each do |width|
+            prefix = "!p" + "q" * width
+            {"", "r", "!", String.new(Bytes[0xff])}.each do |ending|
+              input = (prefix + ending).to_slice
+              expected = ending == "r" && width > 0 ? {width + 2, Regex::Automata::PatternID.new(4)} : {1, Regex::Automata::PatternID.new(3)}
+              raise "checked EOF or exit differs" unless checked.call(input, 1) == expected
+              raise "resolved EOF or exit differs" unless resolved.call(input, 1) == expected
+              next if ending.empty?
+              padded = (prefix + ending + "q" * 16).to_slice
+              raise "checked interior exit differs" unless checked.call(padded, 1) == expected
+              raise "resolved interior exit differs" unless resolved.call(padded, 1) == expected
+            end
+          end
           prefix = "p" * 1_024
           short = {prefix.bytesize, Regex::Automata::PatternID.new(3)}
           long = {prefix.bytesize + 3, Regex::Automata::PatternID.new(4)}

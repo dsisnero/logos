@@ -1445,6 +1445,91 @@ establish the effect of these binaries without isolating its cause.
 
 All recorded samples began and ended on AC power, with nominal thermal state, Low Power Mode off and no reported CPU limit. Raw pairs, release binaries and disassembly are under `temp/phase33/` on the measuring host.
 
+## Phase 34. Eight-byte run loops
+
+Vendored Logos v0.16.1 (`c7d40fa`) calls `fast_loop_macro(8)` in
+`logos-codegen/src/generator/mod.rs`. Its fast loop in
+`generator/fast_loop.rs` checks one block's bounds, tests the bytes in
+order, then handles the tail one byte at a time. The Crystal prototype
+changed the unroll factor from four to eight, using the Phase 33 byte rows
+and the existing scalar tail. Omitting the eighth lane made the new padded
+exit test fail. Checking that lane restored the exact token width. The
+expanded tests cover two blocks, binary exits, EOF, nonzero offsets and
+an unfinished interior run with a previously accepted token.
+
+Each full iteration has one block-end bounds comparison and four or eight
+conditional membership tests, respectively. A scalar tail uses one end
+comparison and one membership test per byte. In the arm64 eight-byte
+matcher, LLVM emitted four direct calls to one shared run function. The
+four-byte matcher had no such calls. The wider source block therefore
+changed code placement too. The timing differences include both effects.
+Whole-executable text fell by 240 bytes for the public benchmark and its
+scanner-only driver, and by 288 bytes for JSON. Generated source grew by
+364 bytes in each grammar.
+
+The baseline was `0d54e3d`, built with Crystal 1.22.3 in release mode.
+Run `make benchmark-release benchmark-json-release` to generate and verify
+the public binaries. Timing used two warmups per binary and alternating
+order, with four pairs for the width sweep and six for the other groups.
+Each pair had to pass the AC power, Low Power Mode, thermal and CPU-limit
+checks at both ends of each sample. The table gives mean wall seconds
+and sample SD, plus median candidate/baseline wall and process CPU ratios.
+
+Short, long and mixed used 6,000, 500 and 1,000 rounds of 5,000 tokens.
+The longer confirmation runs and Rust measurements used four times those
+round counts. The identifier width sweep used 4,000 rounds (8 bytes is the
+short fixture above). Dense and spaced punctuation used 4,800 rounds, JSON
+used 120,000 rounds of 135 tokens, and callbacks used 3,200 rounds of 3,000.
+
+| Input / consumer | Baseline wall s ± SD | Candidate wall s ± SD | Paired wall | Paired CPU | Wall wins |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| scan-short | 0.292 ± 0.042 | 0.330 ± 0.049 | 1.123× | 1.154× | 1/6 |
+| short-count | 0.595 ± 0.060 | 0.677 ± 0.078 | 1.129× | 1.120× | 0/6 |
+| short-sum | 0.425 ± 0.044 | 0.485 ± 0.027 | 1.125× | 1.125× | 0/6 |
+| confirm-short-count | 1.310 ± 0.052 | 1.462 ± 0.041 | 1.111× | 1.111× | 0/6 |
+| confirm-short-sum | 1.767 ± 0.345 | 2.053 ± 0.148 | 1.197× | 1.198× | 1/6 |
+| scan-long | 0.052 ± 0.010 | 0.055 ± 0.009 | 1.024× | 1.024× | 0/6 |
+| long-count | 0.067 ± 0.002 | 0.068 ± 0.002 | 1.012× | 1.009× | 0/6 |
+| long-sum | 0.073 ± 0.004 | 0.072 ± 0.003 | 0.984× | 0.986× | 4/6 |
+| confirm-long-count | 0.303 ± 0.026 | 0.325 ± 0.019 | 1.042× | 1.042× | 0/6 |
+| confirm-long-sum | 0.323 ± 0.068 | 0.380 ± 0.113 | 1.083× | 1.065× | 1/6 |
+| scan-mixed | 0.084 ± 0.005 | 0.086 ± 0.007 | 1.016× | 1.013× | 2/6 |
+| mixed-count | 0.111 ± 0.008 | 0.115 ± 0.006 | 1.068× | 1.072× | 1/6 |
+| mixed-sum | 0.228 ± 0.017 | 0.258 ± 0.028 | 1.136× | 1.053× | 0/6 |
+| confirm-mixed-count | 0.868 ± 0.296 | 1.015 ± 0.275 | 1.179× | 1.082× | 1/6 |
+| confirm-mixed-sum | 0.853 ± 0.110 | 1.002 ± 0.119 | 1.179× | 1.138× | 0/6 |
+| scan-7 | 0.177 ± 0.022 | 0.177 ± 0.009 | 0.988× | 1.018× | 2/4 |
+| public-7 | 0.388 ± 0.065 | 0.383 ± 0.026 | 1.016× | 1.015× | 1/4 |
+| scan-9 | 0.203 ± 0.007 | 0.229 ± 0.020 | 1.117× | 1.107× | 0/4 |
+| public-9 | 0.488 ± 0.104 | 0.486 ± 0.079 | 1.018× | 1.039× | 2/4 |
+| scan-15 | 0.222 ± 0.074 | 0.230 ± 0.083 | 1.054× | 1.071× | 1/4 |
+| public-15 | 0.550 ± 0.010 | 0.601 ± 0.016 | 1.086× | 1.068× | 0/4 |
+| scan-16 | 0.274 ± 0.006 | 0.277 ± 0.005 | 1.008× | 1.013× | 0/4 |
+| public-16 | 0.487 ± 0.040 | 0.507 ± 0.065 | 1.060× | 1.044× | 1/4 |
+| scan-17 | 0.198 ± 0.012 | 0.187 ± 0.012 | 0.951× | 0.952× | 3/4 |
+| public-17 | 0.403 ± 0.023 | 0.400 ± 0.019 | 0.989× | 0.999× | 3/4 |
+| dense | 0.274 ± 0.025 | 0.305 ± 0.027 | 1.129× | 1.146× | 1/6 |
+| spaced | 0.540 ± 0.139 | 0.534 ± 0.147 | 0.954× | 0.980× | 4/6 |
+| json-count | 1.105 ± 0.182 | 1.137 ± 0.172 | 1.040× | 1.042× | 2/6 |
+| json-sum | 0.963 ± 0.095 | 0.963 ± 0.089 | 1.015× | 1.034× | 2/6 |
+| callbacks | 0.580 ± 0.068 | 0.622 ± 0.061 | 1.065× | 1.054× | 1/6 |
+
+| Eight-byte candidate / Rust | Count wall | Count CPU | Checksum wall | Checksum CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Short | 3.717× | 3.720× | 2.714× | 2.687× |
+| Long | 1.674× | 1.684× | 1.522× | 1.531× |
+| Mixed | 2.109× | 1.958× | 1.974× | 1.961× |
+
+**Decision.** Keep the four-byte loop. In six longer short-token pairs,
+the eight-byte version took 11.1% more wall time for counts and 19.7%
+more for checksums. Paired CPU medians increased by 11.1% and 19.8%.
+All six count pairs favored four bytes. Longer 256-byte identifier and
+mixed-input medians also favored four bytes on both consumers. The busy
+host produced wide wall-time ranges, especially on mixed input. The next
+experiment separates the observed function-call difference from block width.
+
+Raw samples and the measurement driver are under `temp/phase34/` on the measuring host.
+
 ## Queue
 
-[Phase 34](generated_lexer_performance.md#phase-34-qualify-the-vendors-eight-byte-run-loop) measures the vendor’s eight-byte unroll factor using the retained membership layout.
+[Phase 35](generated_lexer_performance.md#phase-35-isolate-the-cost-of-calling-the-generated-run-loop) isolates the effect of inlining the eight-byte loop.

@@ -2,9 +2,9 @@
 
 ## Where we are
 
-- **Current focus** — Phase 33 qualified Rust’s packed byte membership tables. Keep one byte per membership test. [Phase 33 measurements](performance_experiments.md#phase-33-packed-byte-membership-tables).
+- **Current focus** — Phase 34 compared four- and eight-byte generated run loops. Retain the four-byte generated loop. [Phase 34 measurements](performance_experiments.md#phase-34-eight-byte-run-loops).
 - **Next up**
-  1. [Phase 34](generated_lexer_performance.md#phase-34-qualify-the-vendors-eight-byte-run-loop). Compare four- and eight-byte run loops on the same table layout.
+  1. [Phase 35](generated_lexer_performance.md#phase-35-isolate-the-cost-of-calling-the-generated-run-loop). Compare automatic and forced inlining of the eight-byte loop against the four-byte baseline.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
@@ -13,7 +13,7 @@
   21 specs, including keyword exits for every byte. Both release
   contracts compare token streams against Rust. JSON also compares full
   callback payloads. Markdown and all inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `test: qualify packed byte membership tables for generated runs`.
+- **Last feature commit** — `test: qualify eight-byte generated run loops`.
 
 ## Scope and verification
 
@@ -298,9 +298,9 @@ The alternating mixed input improved by 55–57%, while the default workload
 regressed by 14–20%. Keep the existing generator, mixed benchmark mode,
 and threshold-adjacent boundary coverage.
 
-### Phases 22–34. Generated lexer performance
+### Phases 22–35. Generated lexer performance
 
-**In progress.** Phase 33 is complete. Start with Phase 34 in the [detailed implementation plan](generated_lexer_performance.md).
+**In progress.** Phase 34 is complete. Start with Phase 35 in the [detailed implementation plan](generated_lexer_performance.md).
 It covers the matched Rust benchmark, terminal and repeating-state code
 generation, public cursor costs and cross-grammar qualification.
 

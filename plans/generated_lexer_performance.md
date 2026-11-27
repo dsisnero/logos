@@ -1,6 +1,6 @@
 # Bringing the prebuilt Crystal lexer within 2× of Rust
 
-**In progress. Phase 33 is complete. Start with Phase 34.**
+**In progress. Phase 34 is complete. Start with Phase 35.**
 Success means the public, generated Crystal lexer takes at most twice the elapsed
 time of vendored Logos v0.16.1
 (`c7d40fa`) on **each** of the three matched workloads below. This target
@@ -332,6 +332,8 @@ four-byte loop so the comparison changes one thing at a time.
 
 ## Phase 34. Qualify the vendor's eight-byte run loop
 
+**Complete.** Retain the four-byte generated loop. [Measurements](performance_experiments.md#phase-34-eight-byte-run-loops).
+
 1. Compare the four-byte `scan_run` emitted by `src/logos_codegen.cr` with
    `fast_loop_macro(8)` in vendored `logos-codegen/src/generator/mod.rs`
    and its scalar tail in `generator/fast_loop.rs`. Change only the block
@@ -345,6 +347,27 @@ four-byte loop so the comparison changes one thing at a time.
    eight and sixteen, then repeat short, 256-byte, mixed, JSON, callback
    and punctuation controls against baseline and Rust. Retain a change
    only for a repeatable public gain without a reproducible regression.
+
+## Phase 35. Isolate the cost of calling the generated run loop
+
+Phase 34 changed LLVM's inlining decision as well as the block width. In
+the short benchmark the four-byte loop compiled into its callers. The
+eight-byte loop compiled into a shared function with four call sites. The
+vendored Rust fast loop is expanded as a macro at each selected state.
+
+1. Build an eight-byte candidate that forces the generated `scan_run` to
+   inline. Compare three binaries from the same checkout and toolchain:
+   automatic four-byte, automatic eight-byte and forced-inline eight-byte.
+   Keep tables, input, tail handling and registration identical. Disassemble
+   the benchmark and JSON matchers to verify which calls were eliminated.
+2. Use the Phase 34 exact byte-lane and saved-winner specs against all three.
+   Add a regression test only if the experiment exposes a new behavioral
+   difference. Record matcher text size and generated source size per grammar.
+3. Rotate all six execution orders on the shared machine. Compare short
+   throughput with Rust and repeat the near-block widths, long identifiers,
+   JSON, callbacks and punctuation. Use both scanner-only and public
+   consumers to distinguish scanner gains from end-to-end gains. Retain a
+   change only for a repeatable public improvement without a regression.
 
 ## Decision and handoff after each phase
 
