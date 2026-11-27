@@ -1530,6 +1530,112 @@ experiment separates the observed function-call difference from block width.
 
 Raw samples and the measurement driver are under `temp/phase34/` on the measuring host.
 
+## Phase 35. Inlining the eight-byte run loop
+
+**Complete, candidates rejected.** Retain the shipped four-byte loop.
+Baseline A is the production emitter at `96c1022` (unchanged at the session
+HEAD `d938a04`). B changes only the block width to eight, and C adds
+`@[AlwaysInline]` to B's generated `scan_run`. The vendored Rust
+`fast_loop_macro(8)` expands at each selected state. All three builds pass
+21 prebuilt specs, the benchmark's Rust token/span/count/checksum contract,
+the JSON Rust token/payload contract, and the callback contract.
+
+Crystal 1.22.3, LLVM 23.1.6, arm64 macOS; `--release`, two Crystal build
+workers, locked offline Cargo dependencies, regex-automata 0.2.1 and
+regex-syntax 0.5.0 at `1623e24`, without shard edits. The final gates use a workspace cache under `temp/`;
+the default user cache denied a compiler write before any specs ran.
+Build serially using
+the [Phase 35 recipe](generated_lexer_performance.md#phase-35-isolate-the-cost-of-calling-the-generated-run-loop).
+Save every binary before generating the next variant. Disassembly confirms
+that the directive changes code placement:
+
+| Build | Scanner run calls | Scanner matcher bytes | JSON run calls | JSON matcher bytes | Public executable text | Scanner executable text | JSON executable text |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 0 | 1560 | 0 | 1424 | 1628288 | 318544 | 1744996 |
+| B | 4 | 864 | 2 | 680 | 1628048 | 318304 | 1744708 |
+| C | 0 | 2136 | 0 | 1680 | 1628864 | 319120 | 1745252 |
+
+Matcher bytes count the generated closure's instructions, excluding B's
+shared helper. Whole-executable text includes that helper. A's generated
+benchmark/JSON sources contain 13,535/207,551 bytes; B adds 364 bytes to
+each, and C adds another 18. Forced inlining removes the calls and expands
+the matcher; its timing effect includes the resulting code layout.
+
+Measurement command on this host: `python3 temp/phase35/timing.py`.
+The driver uses `benchmarks/compare_pairs.py::measure`, two warmups per
+binary, then all six permutations of A/B/C, with one round per permutation.
+Each sample checks its output against the one-round Rust result multiplied
+by rounds (wrapping UInt64 checksums), and verifies AC power, nominal
+thermal state, Low Power Mode off and no reported CPU limit at both ends.
+The callback oracle is A's contract-checked callback binary. No build or
+quality gate ran during timings. Raw samples, scripts, disassembly and
+saved binaries remain in `temp/phase35/` on the measuring host.
+
+Short inputs use 6,000 rounds of 5,000 tokens; confirmation uses 24,000.
+Long identifiers use 256 bytes and 2,000 public or 500 scanner rounds.
+Mixed inputs use 4,000 public or 1,000 scanner rounds. Width sweeps use
+4,000 rounds. Dense/spaced punctuation use 4,800 rounds of 5,000 tokens.
+JSON uses 120,000 rounds of 135 tokens; callbacks use 3,200 rounds of
+3,000 emitted tokens. `sum` consumes identities and spans; callbacks consume
+payloads. Table entries show warm mean wall seconds ± sample SD and median
+within-round ratios. The warmups are excluded; cold-start latency was not
+measured. The three ratio columns have independent medians and need not
+multiply exactly. Host load caused outliers, especially in short checksums
+and JSON counts; those samples remain in the report.
+
+| Workload | A wall s ± SD | B wall s ± SD | C wall s ± SD | B/A wall | C/B wall | C/A wall | C/A CPU | C/A wins |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| callbacks | 0.285 ± 0.044 | 0.286 ± 0.028 | 0.293 ± 0.044 | 1.006× | 0.999× | 1.013× | 1.021× | 1/6 |
+| confirm-short-count | 1.048 ± 0.041 | 1.178 ± 0.050 | 1.077 ± 0.056 | 1.120× | 0.899× | 1.027× | 1.026× | 3/6 |
+| confirm-short-sum | 1.310 ± 0.332 | 1.479 ± 0.271 | 1.210 ± 0.061 | 1.131× | 0.862× | 1.020× | 1.015× | 2/6 |
+| dense | 0.186 ± 0.033 | 0.192 ± 0.023 | 0.193 ± 0.035 | 1.046× | 0.922× | 0.996× | 0.997× | 3/6 |
+| json-count | 0.601 ± 0.138 | 0.562 ± 0.067 | 0.576 ± 0.072 | 1.031× | 1.071× | 0.971× | 0.982× | 3/6 |
+| json-sum | 0.490 ± 0.037 | 0.563 ± 0.082 | 0.524 ± 0.079 | 1.082× | 0.947× | 1.048× | 1.068× | 2/6 |
+| long-count | 0.199 ± 0.020 | 0.208 ± 0.012 | 0.195 ± 0.015 | 1.060× | 0.936× | 0.983× | 0.984× | 4/6 |
+| long-sum | 0.197 ± 0.007 | 0.201 ± 0.007 | 0.189 ± 0.006 | 1.012× | 0.937× | 0.966× | 0.962× | 5/6 |
+| mixed-count | 0.302 ± 0.047 | 0.322 ± 0.022 | 0.294 ± 0.039 | 1.087× | 0.891× | 0.969× | 0.969× | 4/6 |
+| mixed-sum | 0.309 ± 0.021 | 0.347 ± 0.043 | 0.286 ± 0.007 | 1.124× | 0.844× | 0.941× | 0.942× | 6/6 |
+| public-15 | 0.279 ± 0.060 | 0.276 ± 0.061 | 0.262 ± 0.052 | 0.983× | 1.001× | 0.977× | 1.002× | 5/6 |
+| public-16 | 0.214 ± 0.015 | 0.222 ± 0.014 | 0.218 ± 0.007 | 1.041× | 1.003× | 1.022× | 1.023× | 3/6 |
+| public-17 | 0.227 ± 0.015 | 0.219 ± 0.008 | 0.232 ± 0.008 | 0.977× | 1.060× | 1.010× | 1.008× | 2/6 |
+| public-7 | 0.225 ± 0.006 | 0.247 ± 0.011 | 0.226 ± 0.009 | 1.084× | 0.919× | 1.006× | 1.007× | 3/6 |
+| public-9 | 0.211 ± 0.024 | 0.235 ± 0.032 | 0.200 ± 0.018 | 1.128× | 0.852× | 0.973× | 0.979× | 5/6 |
+| scan-15 | 0.158 ± 0.025 | 0.170 ± 0.039 | 0.171 ± 0.030 | 1.033× | 0.994× | 1.040× | 1.035× | 1/6 |
+| scan-16 | 0.135 ± 0.033 | 0.125 ± 0.021 | 0.158 ± 0.029 | 0.956× | 1.296× | 1.188× | 1.191× | 1/6 |
+| scan-17 | 0.113 ± 0.009 | 0.110 ± 0.012 | 0.115 ± 0.011 | 0.955× | 1.050× | 1.017× | 1.013× | 1/6 |
+| scan-7 | 0.100 ± 0.007 | 0.108 ± 0.009 | 0.101 ± 0.006 | 1.072× | 0.955× | 0.997× | 0.999× | 3/6 |
+| scan-9 | 0.110 ± 0.019 | 0.114 ± 0.007 | 0.102 ± 0.012 | 1.059× | 0.850× | 0.991× | 0.991× | 4/6 |
+| scan-long | 0.039 ± 0.005 | 0.039 ± 0.003 | 0.041 ± 0.005 | 1.031× | 0.986× | 1.000× | 0.999× | 3/6 |
+| scan-mixed | 0.052 ± 0.005 | 0.052 ± 0.003 | 0.052 ± 0.004 | 0.997× | 0.985× | 1.006× | 1.005× | 3/6 |
+| scan-short | 0.143 ± 0.010 | 0.162 ± 0.015 | 0.139 ± 0.009 | 1.131× | 0.849× | 0.981× | 0.981× | 4/6 |
+| short-count | 0.352 ± 0.118 | 0.391 ± 0.126 | 0.316 ± 0.054 | 1.139× | 0.847× | 0.970× | 0.971× | 4/6 |
+| short-sum | 0.299 ± 0.022 | 0.330 ± 0.025 | 0.292 ± 0.014 | 1.127× | 0.916× | 0.969× | 0.969× | 4/6 |
+| spaced | 0.261 ± 0.041 | 0.256 ± 0.039 | 0.262 ± 0.039 | 0.972× | 1.035× | 0.987× | 0.988× | 4/6 |
+
+The retained A binary was compared separately with the pinned Rust binary,
+using `python3 benchmarks/compare_pairs.py` with six alternating pairs,
+two warmups, `--rounds 24000` for short, `2000` for long and `4000` for
+mixed, with and without `--checksum`:
+
+| Retained A / Rust | Count wall | Count CPU | Checksum wall | Checksum CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Short | 3.678× | 3.638× | 2.587× | 2.534× |
+| Long | 1.604× | 1.618× | 1.398× | 1.420× |
+| Mixed | 1.983× | 2.010× | 1.656× | 1.649× |
+
+**Decision.** Forced inlining improves the eight-byte short-count and
+checksum confirmation medians relative to B by 10.1% and 13.8%. Against
+shipped A, C takes 2.7% and 2.0% longer, winning only 3/6 and 2/6 rounds.
+The initial 6,000-round gains therefore do not repeat at 24,000 rounds.
+Mixed checksums improve by 5.9%, but JSON checksums take 4.8% longer
+(CPU 6.8% longer). These results do not qualify C for adoption. They show
+that the inlining choice accounts for much of B's observed slowdown in
+this fixture, without establishing a universal per-call cost or a width-only
+advantage. Keep A and reprofile the retained public short-token path before
+selecting the next implementation change.
+
 ## Queue
 
-[Phase 35](generated_lexer_performance.md#phase-35-isolate-the-cost-of-calling-the-generated-run-loop) isolates the effect of inlining the eight-byte loop.
+[Phase 36](generated_lexer_performance.md#phase-36-profile-the-retained-public-short-token-path)
+profiles the retained four-byte lexer after ruling out eight-byte forced
+inlining as an overall improvement.

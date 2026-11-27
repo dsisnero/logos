@@ -1,6 +1,6 @@
 # Bringing the prebuilt Crystal lexer within 2× of Rust
 
-**In progress. Phase 34 is complete. Start with Phase 35.**
+**In progress. Phase 35 is complete. Start with Phase 36.**
 Success means the public, generated Crystal lexer takes at most twice the elapsed
 time of vendored Logos v0.16.1
 (`c7d40fa`) on **each** of the three matched workloads below. This target
@@ -350,6 +350,10 @@ four-byte loop so the comparison changes one thing at a time.
 
 ## Phase 35. Isolate the cost of calling the generated run loop
 
+**Complete.** Retain the four-byte loop. Forced inlining removes the helper
+calls but does not repeat a public short-token gain over the shipped loop.
+[Phase 35 measurements](performance_experiments.md#phase-35-inlining-the-eight-byte-run-loop).
+
 Phase 34 changed LLVM's inlining decision as well as the block width. In
 the short benchmark the four-byte loop compiled into its callers. The
 eight-byte loop compiled into a shared function with four call sites. The
@@ -411,6 +415,30 @@ with the same Crystal compiler, release flags and locked Rust dependencies.
    record what C/B established. Run the gates below, update the experiment
    ledger, inventory and **Where we are**, and commit locally on `main`.
    Select the following feature from the measured result.
+
+## Phase 36. Profile the retained public short-token path
+
+Phase 35 removed the eight-byte helper calls without a repeatable public
+gain over the four-byte baseline. Wider blocks are not the next production
+change. Identify a measured cost in the retained implementation first.
+
+1. Set `CRYSTAL_CACHE_DIR="$PWD/temp/phase11-prebuilt"` for gates (the
+   default user cache can be read-only in the sandbox). Build and save the
+   shipped four-byte release binaries using the Phase 35 recipe. Profile
+   public counts and consuming checksums at 24,000 rounds,
+   plus the scanner-only driver. Inspect the generated matcher and public
+   iterator instructions; distinguish inclusive samples from costs inside
+   inlined frames. Compare dense and spaced punctuation to separate run
+   scanning from per-token and skip work.
+2. Select one concrete cost with measurable headroom, verify its semantics
+   against pinned Rust, and add behavioral coverage before prototyping.
+   Record the selected change and its acceptance criteria here before
+   implementation. Do not infer a speedup from sample percentages alone.
+3. Compare the candidate with the saved four-byte baseline and separately
+   with Rust. Use count and checksum consumers, short/long/mixed inputs,
+   JSON, callbacks and punctuation controls. Confirm a public gain in
+   longer AC-powered pairs and reject reproducible control regressions.
+   Finish with the standard gates, ledgers, plan update and one commit.
 
 ## Decision and handoff after each phase
 

@@ -2,17 +2,17 @@
 
 ## Where we are
 
-- **Current focus** — Phase 34 compared four- and eight-byte generated run loops. Retain the four-byte generated loop. [Phase 34 measurements](performance_experiments.md#phase-34-eight-byte-run-loops).
+- **Current focus** — Phase 35 isolated the eight-byte loop's inlining choice. Retain the shipped four-byte loop. [Phase 35 measurements](performance_experiments.md#phase-35-inlining-the-eight-byte-run-loop).
 - **Next up**
-  1. Start [Phase 35](generated_lexer_performance.md#phase-35-isolate-the-cost-of-calling-the-generated-run-loop) on local `main`. The first build is the shipped four-byte lexer at `96c1022`. Save its release binaries before generating either eight-byte variant.
-- **Reset handoff** — Phase 35 is ready to start. The eight-byte trial took
-  11.1% longer to count short tokens and 19.7% longer to checksum them.
-  LLVM emitted four calls to a shared helper. The next comparison tests
-  whether those calls explain the regression. The Phase 35 build recipe
-  uses tracked source and works with an empty `temp/`.
+  1. Start [Phase 36](generated_lexer_performance.md#phase-36-profile-the-retained-public-short-token-path) on local `main`: profile the retained public short-token count/checksum path and scanner before selecting one implementation change.
+- **Reset handoff** — Phase 35 is complete. Forced inlining removed all run
+  helper calls, recovering much of the ordinary eight-byte trial's slowdown.
+  Against four bytes, longer short counts/checksums took 2.7%/2.0% longer;
+  JSON checksums took 4.8% longer. Both candidates were discarded. Production
+  source is unchanged. Raw samples and saved binaries are in `temp/phase35/`.
 - **Working tree at handoff** — The handbook, build targets, docs inventory
   and their edits to this plan are separate local work. Inspect
-  `git status --short --branch` and preserve them when staging Phase 35.
+  `git status --short --branch` and preserve them when staging Phase 36.
 - **Status by area** — All 269 source and 249 test-tree items retain their
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
@@ -21,7 +21,7 @@
   21 specs, including keyword exits for every byte. Both release
   contracts compare token streams against Rust. JSON also compares full
   callback payloads. Markdown and all inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — `96c1022` · `test: qualify eight-byte generated run loops`.
+- **Last feature commit** — Phase 35 · `test: qualify forced-inline eight-byte run loops` (this commit).
 
 ## Scope and verification
 
@@ -306,9 +306,9 @@ The alternating mixed input improved by 55–57%, while the default workload
 regressed by 14–20%. Keep the existing generator, mixed benchmark mode,
 and threshold-adjacent boundary coverage.
 
-### Phases 22–35. Generated lexer performance
+### Phases 22–36. Generated lexer performance
 
-**In progress.** Phase 34 is complete. Start with Phase 35 in the [detailed implementation plan](generated_lexer_performance.md).
+**In progress.** Phase 35 is complete. Start with Phase 36 in the [detailed implementation plan](generated_lexer_performance.md).
 It covers the matched Rust benchmark, terminal and repeating-state code
 generation, public cursor costs and cross-grammar qualification.
 
