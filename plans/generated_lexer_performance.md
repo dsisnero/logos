@@ -355,19 +355,62 @@ the short benchmark the four-byte loop compiled into its callers. The
 eight-byte loop compiled into a shared function with four call sites. The
 vendored Rust fast loop is expanded as a macro at each selected state.
 
-1. Build an eight-byte candidate that forces the generated `scan_run` to
-   inline. Compare three binaries from the same checkout and toolchain:
-   automatic four-byte, automatic eight-byte and forced-inline eight-byte.
-   Keep tables, input, tail handling and registration identical. Disassemble
-   the benchmark and JSON matchers to verify which calls were eliminated.
-2. Use the Phase 34 exact byte-lane and saved-winner specs against all three.
-   Add a regression test only if the experiment exposes a new behavioral
-   difference. Record matcher text size and generated source size per grammar.
-3. Rotate all six execution orders on the shared machine. Compare short
-   throughput with Rust and repeat the near-block widths, long identifiers,
-   JSON, callbacks and punctuation. Use both scanner-only and public
-   consumers to distinguish scanner gains from end-to-end gains. Retain a
-   change only for a repeatable public improvement without a regression.
+**Start here after a reset.** Use `96c1022` on local `main` as the
+performance baseline. Run `make lint` and `make test` first (320 specs).
+The [Phase 34 measurements](performance_experiments.md#phase-34-eight-byte-run-loops)
+are the reference for interpreting the new measurements. Rebuild each variant
+with the same Crystal compiler, release flags and locked Rust dependencies.
+
+| Build | Change in `src/logos_codegen.cr` → `emit_run_scanner` | Question |
+| --- | --- | --- |
+| A | Shipped four-byte loop, automatic inlining | What does the user get today? |
+| B | Change the block guard and increment to eight and test offsets 0 through 7 in order | Does the Phase 34 regression reproduce on this machine? |
+| C | Take B and emit `@[AlwaysInline]` immediately above the generated `private def self.scan_run` | What does removing the helper calls change at the same width? |
+
+1. **Build and save each variant before editing the next.** Run these commands
+   from the repo root for each build. Substitute `B` or `C` in the first line.
+   The make targets overwrite the same output paths on every invocation.
+
+   ```sh
+   variant=A
+   out="temp/phase35/$variant"
+   mkdir -p "$out"
+   make test-prebuilt
+   make benchmark-release benchmark-json-release
+   crystal eval 'require "./benchmarks/generated_callbacks"; ActionBenchmarkToken.write_prebuild_manifest(STDOUT, resolve_priorities: true)' > "$out/callback.json"
+   crystal run src/logos_codegen.cr -- --manifest "$out/callback.json" --out temp/generated_action_benchmark_token.cr
+   crystal build --release -Daction_benchmark benchmarks/generated_callbacks.cr -o "$out/callbacks"
+   "$out/callbacks" --contract
+   cp temp/benchmark-crystal temp/benchmark-matcher-only temp/generated_benchmark_token.cr temp/generated_json_lexer.cr "$out/"
+   cp temp/json-qualification/crystal "$out/json"
+   ```
+
+   Expect 21 prebuilt specs and passing Rust token-stream and JSON contracts.
+   The red test used in Phase 34 omits lane seven and fails on a padded exit
+   in `spec/fixtures/generated_many_runs.cr`. Its retained coverage also
+   checks EOF and saved winners in `spec/logos/codegen_priority_spec.cr`.
+
+2. **Verify the change reached the binary.** Disassemble each saved
+   scanner and JSON binary with `llvm-objdump -d`. Inspect calls from the
+   generated matcher to `scan_run`. Phase 34's benchmark scanner had zero
+   calls in A and four in B. Verify C's call count before attributing any
+   timing change to inlining. Record matcher and executable text sizes.
+
+3. **Measure and decide.** Start with public short-token counts and
+   `--checksum` at 6,000 rounds, then confirm at 24,000. Compare C/B to
+   isolate inlining at eight bytes and C/A to decide whether to ship it.
+   Warm each binary twice, rotate all six A/B/C orders and reuse
+   `benchmarks/compare_pairs.py`'s `measure` function. It verifies output
+   and checks power before and after each sample. Discard an incomplete
+   round if thermal state changes. Use the Phase 34 width sweep, 256-byte
+   and mixed inputs, scanner-only, JSON, callback and punctuation controls.
+   Compare the public winner separately with vendored Rust on the same host.
+
+4. **Close one phase.** Ship C only if a public gain repeats against A and
+   the controls show no reproducible regression. Otherwise retain A and
+   record what C/B established. Run the gates below, update the experiment
+   ledger, inventory and **Where we are**, and commit locally on `main`.
+   Select the following feature from the measured result.
 
 ## Decision and handoff after each phase
 
