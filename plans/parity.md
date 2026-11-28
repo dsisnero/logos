@@ -2,14 +2,24 @@
 
 ## Where we are
 
-- **Current focus** — Phase 35 isolated the eight-byte loop's inlining choice. Retain the shipped four-byte loop. [Phase 35 measurements](performance_experiments.md#phase-35-inlining-the-eight-byte-run-loop).
+- **Current focus** — Phase 36 is in progress. Phase 36a fixes acceptance
+  of failed macOS thermal queries. Profiling needs host process/power-query
+  access and nominal thermal state; the latest host check reports state one.
 - **Next up**
-  1. Start [Phase 36](generated_lexer_performance.md#phase-36-profile-the-retained-public-short-token-path) on local `main`: profile the retained public short-token count/checksum path and scanner before selecting one implementation change.
-- **Reset handoff** — Phase 35 is complete. Forced inlining removed all run
-  helper calls, recovering much of the ordinary eight-byte trial's slowdown.
-  Against four bytes, longer short counts/checksums took 2.7%/2.0% longer;
-  JSON checksums took 4.8% longer. Both candidates were discarded. Production
-  source is unchanged. Raw samples and saved binaries are in `temp/phase35/`.
+  1. Run the corrected `python3 benchmarks/benchmark_power.py` with host
+     power-query access. Wait for nominal thermal state. Sandboxed `pmset`
+     permission errors now fail explicitly; do not use unqualified timings.
+  2. Continue [Phase 36](generated_lexer_performance.md#phase-36-profile-the-retained-public-short-token-path): run the prepared profiles and controls before selecting a prototype. Baseline binaries and scripts are in `temp/phase36/`.
+- **Reset handoff** — Baseline format, lint, 320 specs, 21 prebuilt specs,
+  benchmark/JSON Rust contracts and callback contract pass. Seven Python
+  power-guard tests pass, with a red/green permission-error regression.
+  The mixed-action characterization passes with all 12 generated-matcher
+  specs; the expanded working-tree suite passes 321 specs. It remains
+  separate pending lexer-experiment work. Production source
+  is unchanged. `temp/phase36/prototype.patch` proposes `@[NoInline]` on
+  `finish_lex`; do not apply it before examining profiles. The old Phase 35
+  thermal snapshots cannot exclude denied queries; its timing qualification
+  is unverified. Keep the production four-byte loop pending fresh evidence.
 - **Working tree at handoff** — The handbook, build targets, docs inventory
   and their edits to this plan are separate local work. Inspect
   `git status --short --branch` and preserve them when staging Phase 36.
@@ -17,11 +27,12 @@
   dispositions. All shipped strict manifests and the package entry point
   have executable coverage. Documentation describes lazy runtime matcher
   construction, source prebuild, and diagnostic timing.
-- **Gates** — Format, lint, and 320 specs pass. `make test-prebuilt` passes
+- **Gates** — Format, lint, and 320 baseline specs pass (321 with the pending
+  characterization spec). Seven Python guard tests pass. `make test-prebuilt` passes
   21 specs, including keyword exits for every byte. Both release
   contracts compare token streams against Rust. JSON also compares full
   callback payloads. Markdown and all inventory drift checks pass. Phase 13 package qualification passed four specs.
-- **Last feature commit** — Phase 35 · `test: qualify forced-inline eight-byte run loops` (this commit).
+- **Last feature commit** — Phase 36a · `fix: reject failed macOS thermal queries` (this commit).
 
 ## Scope and verification
 

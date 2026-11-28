@@ -1532,6 +1532,16 @@ Raw samples and the measurement driver are under `temp/phase34/` on the measurin
 
 ## Phase 35. Inlining the eight-byte run loop
 
+**Qualification correction from Phase 36.** The former power guard could
+accept `pmset` permission errors with exit status zero. Sandboxed queries
+can also report a different Foundation thermal state from host queries.
+The saved Phase 35 snapshots omit raw query output and cannot exclude this
+failure. Its timing table is historical evidence with unverified thermal
+qualification; repeat it with the corrected guard and host access before
+using it as a qualified performance comparison. The disassembly and
+correctness contracts remain valid. The production four-byte emitter was
+retained, so no eight-byte optimization shipped from these timings.
+
 **Complete, candidates rejected.** Retain the shipped four-byte loop.
 Baseline A is the production emitter at `96c1022` (unchanged at the session
 HEAD `d938a04`). B changes only the block width to eight, and C adds
@@ -1633,6 +1643,45 @@ that the inlining choice accounts for much of B's observed slowdown in
 this fixture, without establishing a universal per-call cost or a width-only
 advantage. Keep A and reprofile the retained public short-token path before
 selecting the next implementation change.
+
+## Phase 36a. Reject inaccessible macOS thermal queries
+
+**Complete.** `benchmarks/benchmark_power.py` now rejects explicit `Error:`
+lines in the output of `pmset -g therm`, even when its process exits zero.
+It still accepts successful queries reporting that no warning or CPU power
+status has been recorded. No lexer implementation or parity disposition
+changes in this checkpoint.
+
+The live reproduction returned these sandboxed diagnostics:
+
+```text
+Error:Failed to get thermal warning level with error code 0xe00002bc
+Error: Failed to get performance warning level with error code 0xe00002bc
+Error: No CPU power status with error code 0xe00002bc
+```
+
+The old guard converted this into an empty CPU-limit dictionary and accepted
+Foundation's sandbox thermal state of zero. A host-level check immediately
+afterward returned thermal state one and successful `pmset` query output.
+The current host check correctly prevents profiling while that state lasts.
+A denied profiler attach also requires host process access; neither failure
+is evidence of nominal measurement conditions.
+
+The regression test failed on all four permission-error fixtures before
+the fix, including mixed successful/error output. All seven Python guard
+tests pass afterward, including post-sample power loss. Reproduce with
+`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s benchmarks -p test_benchmark_power.py`.
+The live sandbox check now fails explicitly instead of claiming nominal
+conditions. Run timing/profile commands with host power-query access and
+require the corrected guard to pass before and after samples.
+
+Phase 36 baseline qualification remains: format, lint, 320 Crystal specs,
+21 prebuilt specs, the release benchmark and JSON Rust contracts, and the
+callback contract pass. The additional mixed-action characterization
+spec is separate pending work for the lexer experiment; the expanded
+working-tree suite passes 321 specs. Saved release
+binaries and profiling/control scripts are under `temp/phase36/`. No
+qualified Phase 36 profiles or timings have been collected yet.
 
 ## Queue
 

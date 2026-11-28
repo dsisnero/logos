@@ -418,6 +418,13 @@ with the same Crystal compiler, release flags and locked Rust dependencies.
 
 ## Phase 36. Profile the retained public short-token path
 
+**In progress.** The baseline and mixed-action characterization pass.
+[Phase 36a](performance_experiments.md#phase-36a-reject-inaccessible-macos-thermal-queries)
+repairs a power guard that accepted sandbox permission errors. Profiling
+must run with host process/power-query access and nominal thermal state.
+No lexer candidate has been applied. The historical Phase 35 timing
+qualification is unverified; retain the four-byte production emitter.
+
 Phase 35 removed the eight-byte helper calls without a repeatable public
 gain over the four-byte baseline. Wider blocks are not the next production
 change. Identify a measured cost in the retained implementation first.

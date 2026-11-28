@@ -13,6 +13,10 @@ def verify_mac_power(status, low_power, thermal, limits):
         raise RuntimeError(f"benchmark needs AC power: {status.strip()}")
     if re.search(r";\s*discharging\b|Battery Warning:", status, re.IGNORECASE):
         raise RuntimeError(f"benchmark needs stable external power: {status.strip()}")
+    # pmset can exit successfully after a sandbox denies its power queries.
+    # Empty limit metadata from that failure does not establish nominal power.
+    if re.search(r"^\s*Error:", limits, re.MULTILINE | re.IGNORECASE):
+        raise RuntimeError(f"cannot verify macOS thermal conditions: {limits.strip()}")
     if low_power is not False or thermal != 0:
         raise RuntimeError(f"benchmark needs Low Power Mode off and nominal thermal state "
                            f"(low power={low_power}, thermal={thermal})")
