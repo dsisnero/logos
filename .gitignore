@@ -7,3 +7,5 @@
 /temp/
 .crystal-cache/
 .beads/bd.sock.startlock
+
+/plans/project/

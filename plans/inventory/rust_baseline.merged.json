@@ -1,0 +1,6437 @@
+{
+  "schema_version": 1,
+  "baseline": {
+    "source_revision": "c7d40fa64dfea9f3b746ecb8f5fe0a0ab8a6ff2f",
+    "source_manifest_sha256": "3260218616639b97085ea9c186acc14a84212c97ae5287a01d3a3f51f7312caa",
+    "parser_mode": "tree-sitter",
+    "parser_version": "15",
+    "tool": "porting",
+    "tool_version": "1"
+  },
+  "scope": {
+    "include_paths": [
+      "logos-codegen/src",
+      "logos-derive/src",
+      "src"
+    ],
+    "exclude_patterns": []
+  },
+  "kinds": [
+    "constant",
+    "constructor",
+    "function",
+    "interface",
+    "macro",
+    "method",
+    "namespace",
+    "test",
+    "type"
+  ],
+  "rows": [
+    {
+      "id": "logos-codegen/src/error.rs::method::Errors.err",
+      "subject": {
+        "kind": "method",
+        "name": "Errors.err"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal raises matcher errors during initialization or prebuild. It does not accumulate syn spans into Rust compiler diagnostics. A live matcher replacement with stale binding metadata raises before the matcher runs and can recover at the same offset (spec/logos/generated_matcher_spec.cr)."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/diagnostics_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/error.rs::method::Errors.render",
+      "subject": {
+        "kind": "method",
+        "name": "Errors.render"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal raises matcher errors during initialization or prebuild. It does not accumulate syn spans into Rust compiler diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/diagnostics_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/error.rs::method::ToTokens for SpannedError.to_tokens",
+      "subject": {
+        "kind": "method",
+        "name": "ToTokens for SpannedError.to_tokens"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/error.rs::type::Errors",
+      "subject": {
+        "kind": "type",
+        "name": "Errors"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal raises matcher errors during initialization or prebuild. It does not accumulate syn spans into Rust compiler diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/diagnostics_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/error.rs::type::SpannedError",
+      "subject": {
+        "kind": "type",
+        "name": "SpannedError"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal raises matcher errors during initialization or prebuild. It does not accumulate syn spans into Rust compiler diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/diagnostics_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/fast_loop.rs::function::fast_loop_macro",
+      "subject": {
+        "kind": "function",
+        "name": "fast_loop_macro"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Resolved Crystal matchers unroll four bytes for proven terminal entry runs and nonaccepting interior self-loops. Exits and EOI resume the DFA with the previous winner. Rust specializes self-loops across the graph. Differential specs cover byte exits, delayed winners, and EOI-sensitive fallback. Phase 34 compared both widths and tested every exit lane in two blocks at nonzero offsets with a padded binary tail and a saved winner. Phase 35 verified zero helper calls with forced eight-byte inlining but retained four bytes after the longer public comparison failed to repeat a gain; see plans/performance_experiments.md."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/fast_loop.rs::method::Generator.impl_fast_loop",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.impl_fast_loop"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Resolved Crystal matchers unroll four bytes for proven terminal entry runs and nonaccepting interior self-loops. Exits and EOI resume the DFA with the previous winner. Rust specializes self-loops across the graph. Differential specs cover byte exits, delayed winners, and EOI-sensitive fallback. Phase 34 compared both widths and tested every exit lane in two blocks at nonzero offsets with a padded binary tail and a saved winner. Phase 35 verified zero helper calls with forced eight-byte inlining but retained four bytes after the longer public comparison failed to repeat a gain; see plans/performance_experiments.md."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/fast_loop.rs::method::Generator.maybe_impl_fast_loop",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.maybe_impl_fast_loop"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Resolved Crystal matchers unroll four bytes for proven terminal entry runs and nonaccepting interior self-loops. Exits and EOI resume the DFA with the previous winner. Rust specializes self-loops across the graph. Differential specs cover byte exits, delayed winners, and EOI-sensitive fallback. Phase 34 compared both widths and tested every exit lane in two blocks at nonzero offsets with a padded binary tail and a saved winner. Phase 35 verified zero helper calls with forced eight-byte inlining but retained four bytes after the longer public comparison failed to repeat a gain; see plans/performance_experiments.md."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/fork.rs::method::Generator.fork_eoi",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.fork_eoi"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Generated tables check EOI for accepting paths and carry a live unmatched prefix to EOF. Resolved scanner specs distinguish an anchored match at EOF from a dead final byte and check partial UTF-8 prefixes at nonzero offsets."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/fixtures/generated_error_prefix.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/fork.rs::method::Generator.impl_fork",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.impl_fork"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal emits bounded comparisons for proven keyword/identifier forks and uses transition rows for other graph forks. Rust chooses comparisons or a lookup table per state."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "benchmarks/verify_release.sh",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/fork.rs::method::Generator.impl_fork_match",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.impl_fork_match"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal emits bounded comparisons for proven keyword/identifier forks and uses transition rows for other graph forks. Rust chooses comparisons or a lookup table per state."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "benchmarks/verify_release.sh",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/fork.rs::method::Generator.impl_fork_table",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.impl_fork_table"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal emits bounded comparisons for proven keyword/identifier forks and uses transition rows for other graph forks. Rust chooses comparisons or a lookup table per state."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "benchmarks/verify_release.sh",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/leaf.rs::method::Generator.generate_callback",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.generate_callback"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses explicit payload wrappers. The strict shipped-program gate verifies generated and runtime integer and position payloads, custom errors, skip callbacks, and final extras. The resolved callback contract verifies cursor bumps, default errors, explicit errors, and typed payloads against pinned Rust."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "spec/logos/prebuilt_examples_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "examples/lexers/extras.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "examples/lexers/custom_error.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "examples/lexers/brainfuck.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "benchmarks/json/verify.py",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "benchmarks/prebuild_contract.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "benchmarks/generated_callbacks.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "benchmarks/rust/tests/callback_stream.rs",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/leaf.rs::method::Generator.take_action_macro",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.take_action_macro"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal restarts after skips in Lexer#next. The DSL inlines lex for grammars with callback-free skips. Direct lex still steps once and replacement matchers take effect on the next offset. A generated single winner without a callback takes the checked bump and returns directly. Callbacks and misses reuse the original match at that offset."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/callback_dispatch_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/generated_matcher_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::function::byte_to_tokens",
+      "subject": {
+        "kind": "function",
+        "name": "byte_to_tokens"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal emits indexed transition and acceptance tables from a manifest. Rust emits named functions or state-machine arms, with per-state tests and Rust identifiers."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::macro::match_quote",
+      "subject": {
+        "kind": "macro",
+        "name": "match_quote"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::method::Generator.add_test_to_lut",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.add_test_to_lut"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Phase 33 compared shared bit masks with the vendored lookup tables. Keep one byte per membership test. Overlapping sets, the ninth set and all byte exits are covered by differential tests."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/fixtures/generated_many_runs.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::method::Generator.generate",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.generate"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal emits indexed transition and acceptance tables. The emitted priority fixture covers deferred tied candidates and preserved unique winners. The package-built CLI generates all strict shipped manifests against frozen installed shards."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/fixtures/generated_priorities.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/package_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::method::Generator.generate_state",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.generate_state"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal emits indexed transition and acceptance tables from a manifest. Rust emits named functions or state-machine arms, with per-state tests and Rust identifiers. The resolved scanner checks table indices at generation and matches the checked scanner across every fixture byte and offset. The acceptance fixture verifies earlier winners after a long nonaccepting continuation, later winners at EOF, and unmatched UTF-8 prefixes."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::method::Generator.get_ident",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.get_ident"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal emits indexed transition and acceptance tables from a manifest. Rust emits named functions or state-machine arms, with per-state tests and Rust identifiers."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::method::Generator.make_token_fn",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.make_token_fn"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Strict bindings connect pattern IDs to macro actions. Shipped declarations export variant, priority, and skip metadata. Runtime and generated checks assert output, payloads, and byte spans, including regeneration after an installed consumer edits a rule. The registration test covers replacement priorities, skips, and callback payloads on an active iterator."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/generated_matcher.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/prebuild_manifest.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/generated_matcher_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/prebuilt_examples_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/package_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "examples/lexers/extras.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "examples/lexers/custom_error.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "examples/lexers/brainfuck.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "benchmarks/prebuild_contract.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::method::Generator.new",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.new"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal emits indexed transition and acceptance tables from a manifest. Rust emits named functions or state-machine arms, with per-state tests and Rust identifiers."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::method::Generator.render_luts",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.render_luts"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Phase 33 compared shared bit masks with the vendored lookup tables. Keep one byte per membership test. Overlapping sets, the ninth set and all byte exits are covered by differential tests."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/fixtures/generated_many_runs.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::method::Generator.state_action",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.state_action"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal emits indexed transition and acceptance tables from a manifest. Rust emits named functions or state-machine arms, with per-state tests and Rust identifiers. Generated terminal and live-registration specs cover failed-prefix widths at EOF, binary hits and saved payloads across matcher replacement (spec/fixtures/generated_terminal_entries.cr, spec/logos/generated_matcher_spec.cr)."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::method::Generator.state_transition",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.state_transition"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal emits indexed transition and acceptance tables from a manifest. Rust emits named functions or state-machine arms, with per-state tests and Rust identifiers."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::method::Generator.state_value",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.state_value"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal emits indexed transition and acceptance tables from a manifest. Rust emits named functions or state-machine arms, with per-state tests and Rust identifiers."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::method::Generator.table_ident",
+      "subject": {
+        "kind": "method",
+        "name": "Generator.table_ident"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal emits indexed transition and acceptance tables from a manifest. Rust emits named functions or state-machine arms, with per-state tests and Rust identifiers."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::namespace::fast_loop",
+      "subject": {
+        "kind": "namespace",
+        "name": "fast_loop"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::namespace::fork",
+      "subject": {
+        "kind": "namespace",
+        "name": "fork"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::namespace::leaf",
+      "subject": {
+        "kind": "namespace",
+        "name": "leaf"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::type::Config",
+      "subject": {
+        "kind": "type",
+        "name": "Config"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal emits indexed transition and acceptance tables from a manifest. Rust emits named functions or state-machine arms, with per-state tests and Rust identifiers."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/generator/mod.rs::type::Generator",
+      "subject": {
+        "kind": "type",
+        "name": "Generator"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal emits indexed transition and acceptance tables from a manifest. Rust emits named functions or state-machine arms, with per-state tests and Rust identifiers."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/dfa_util.rs::function::get_states",
+      "subject": {
+        "kind": "function",
+        "name": "get_states"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal copies DFA state slots, byte-class edges, EOI transitions, and match IDs directly. Rust walks reachable nodes before constructing its separate graph."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/dfa_util.rs::function::iter_children",
+      "subject": {
+        "kind": "function",
+        "name": "iter_children"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal copies DFA state slots, byte-class edges, EOI transitions, and match IDs directly. Rust walks reachable nodes before constructing its separate graph."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/dfa_util.rs::function::iter_matches",
+      "subject": {
+        "kind": "function",
+        "name": "iter_matches"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal copies DFA state slots, byte-class edges, EOI transitions, and match IDs directly. Rust walks reachable nodes before constructing its separate graph."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/dfa_util.rs::type::OwnedDFA",
+      "subject": {
+        "kind": "type",
+        "name": "OwnedDFA"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::function::tests.export_graphs",
+      "subject": {
+        "kind": "function",
+        "name": "tests.export_graphs"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::function::tests.fmt_range",
+      "subject": {
+        "kind": "function",
+        "name": "tests.fmt_range"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::interface::ExportFormat",
+      "subject": {
+        "kind": "interface",
+        "name": "ExportFormat"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "DOT and Mermaid serialize the Rust intermediate graph. Crystal prebuild emits Crystal source from dense tables."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat for Dot.escape",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat for Dot.escape"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat for Dot.write_footer",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat for Dot.write_footer"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat for Dot.write_header",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat for Dot.write_header"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat for Dot.write_link",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat for Dot.write_link"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat for Dot.write_node",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat for Dot.write_node"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat for Mermaid.escape",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat for Mermaid.escape"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat for Mermaid.write_footer",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat for Mermaid.write_footer"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat for Mermaid.write_header",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat for Mermaid.write_header"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat for Mermaid.write_link",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat for Mermaid.write_link"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat for Mermaid.write_node",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat for Mermaid.write_node"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat.escape",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat.escape"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat.write_footer",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat.write_footer"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat.write_header",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat.write_header"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat.write_link",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat.write_link"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::ExportFormat.write_node",
+      "subject": {
+        "kind": "method",
+        "name": "ExportFormat.write_node"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::Graph.export_graph",
+      "subject": {
+        "kind": "method",
+        "name": "Graph.export_graph"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "DOT and Mermaid serialize the Rust intermediate graph. Crystal prebuild emits Crystal source from dense tables."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::Graph.get_dot",
+      "subject": {
+        "kind": "method",
+        "name": "Graph.get_dot"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "DOT and Mermaid serialize the Rust intermediate graph. Crystal prebuild emits Crystal source from dense tables."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::Graph.get_mermaid",
+      "subject": {
+        "kind": "method",
+        "name": "Graph.get_mermaid"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "DOT and Mermaid serialize the Rust intermediate graph. Crystal prebuild emits Crystal source from dense tables."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::NodeColor.fmt_dot",
+      "subject": {
+        "kind": "method",
+        "name": "NodeColor.fmt_dot"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "DOT and Mermaid serialize the Rust intermediate graph. Crystal prebuild emits Crystal source from dense tables."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::method::NodeColor.fmt_mmd",
+      "subject": {
+        "kind": "method",
+        "name": "NodeColor.fmt_mmd"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "DOT and Mermaid serialize the Rust intermediate graph. Crystal prebuild emits Crystal source from dense tables."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::namespace::tests",
+      "subject": {
+        "kind": "namespace",
+        "name": "tests"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::type::Dot",
+      "subject": {
+        "kind": "type",
+        "name": "Dot"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "DOT and Mermaid serialize the Rust intermediate graph. Crystal prebuild emits Crystal source from dense tables."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::type::Mermaid",
+      "subject": {
+        "kind": "type",
+        "name": "Mermaid"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "DOT and Mermaid serialize the Rust intermediate graph. Crystal prebuild emits Crystal source from dense tables."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::type::NodeColor",
+      "subject": {
+        "kind": "type",
+        "name": "NodeColor"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "DOT and Mermaid serialize the Rust intermediate graph. Crystal prebuild emits Crystal source from dense tables."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/export.rs::type::NodeShape",
+      "subject": {
+        "kind": "type",
+        "name": "NodeShape"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "DOT and Mermaid serialize the Rust intermediate graph. Crystal prebuild emits Crystal source from dense tables."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::ByteClass.add_byte",
+      "subject": {
+        "kind": "method",
+        "name": "ByteClass.add_byte"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::ByteClass.impl_with_cmp",
+      "subject": {
+        "kind": "method",
+        "name": "ByteClass.impl_with_cmp"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::ByteClass.merge",
+      "subject": {
+        "kind": "method",
+        "name": "ByteClass.merge"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::ByteClass.new",
+      "subject": {
+        "kind": "method",
+        "name": "ByteClass.new"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::ByteClass.to_table",
+      "subject": {
+        "kind": "method",
+        "name": "ByteClass.to_table"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::Comparisons.count_ops",
+      "subject": {
+        "kind": "method",
+        "name": "Comparisons.count_ops"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::Comparisons.new",
+      "subject": {
+        "kind": "method",
+        "name": "Comparisons.new"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::Graph.dfa",
+      "subject": {
+        "kind": "method",
+        "name": "Graph.dfa"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Anchored shard DFA is directly available to both matcher paths."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::Graph.errors",
+      "subject": {
+        "kind": "method",
+        "name": "Graph.errors"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Runtime and prebuild reject empty rules and context-dependent starts. Complete manifest metadata and deferred top ties exercise the Crystal conflict policy, with its legacy distinct-variant fallback."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/diagnostics_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::Graph.get_state",
+      "subject": {
+        "kind": "method",
+        "name": "Graph.get_state"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::Graph.get_state_type",
+      "subject": {
+        "kind": "method",
+        "name": "Graph.get_state_type"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Checks highest accepting priorities only. Crystal retains first-match fallback for cross-variant implicit ties. Runtime selection checks exact candidate eligibility before deciding which highest-priority rules tie."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/diagnostics_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/generated_matcher_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/matcher_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::Graph.iter_states",
+      "subject": {
+        "kind": "method",
+        "name": "Graph.iter_states"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::Graph.leaves",
+      "subject": {
+        "kind": "method",
+        "name": "Graph.leaves"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::Graph.new",
+      "subject": {
+        "kind": "method",
+        "name": "Graph.new"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Both backends compile an all-pattern anchored DFA and use delayed acceptance. Crystal retains shard tables and applies its documented priority tie policy. Resolved one-byte entries return early when all byte exits and EOI prove the same terminal winner."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/diagnostics_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/fixtures/generated_terminal_entries.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::Graph.retain_states",
+      "subject": {
+        "kind": "method",
+        "name": "Graph.retain_states"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::Graph.rewrite_states",
+      "subject": {
+        "kind": "method",
+        "name": "Graph.rewrite_states"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::Graph.root",
+      "subject": {
+        "kind": "method",
+        "name": "Graph.root"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Runtime validates an anchored universal start, and prebuild uses that state as its table entry point."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/diagnostics_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::State.pascal_case",
+      "subject": {
+        "kind": "method",
+        "name": "State.pascal_case"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::State.snake_case",
+      "subject": {
+        "kind": "method",
+        "name": "State.snake_case"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::StateData.add_back_edge",
+      "subject": {
+        "kind": "method",
+        "name": "StateData.add_back_edge"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::StateData.can_error",
+      "subject": {
+        "kind": "method",
+        "name": "StateData.can_error"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::StateData.iter_children",
+      "subject": {
+        "kind": "method",
+        "name": "StateData.iter_children"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::StateData.new",
+      "subject": {
+        "kind": "method",
+        "name": "StateData.new"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::StateData.set_normal_edges",
+      "subject": {
+        "kind": "method",
+        "name": "StateData.set_normal_edges"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::StateType.early_or_accept",
+      "subject": {
+        "kind": "method",
+        "name": "StateType.early_or_accept"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::fmt::Display for ByteClass.fmt",
+      "subject": {
+        "kind": "method",
+        "name": "fmt::Display for ByteClass.fmt"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::fmt::Display for Graph.fmt",
+      "subject": {
+        "kind": "method",
+        "name": "fmt::Display for Graph.fmt"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::fmt::Display for State.fmt",
+      "subject": {
+        "kind": "method",
+        "name": "fmt::Display for State.fmt"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::method::fmt::Display for StateData.fmt",
+      "subject": {
+        "kind": "method",
+        "name": "fmt::Display for StateData.fmt"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::namespace::dfa_util",
+      "subject": {
+        "kind": "namespace",
+        "name": "dfa_util"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::namespace::export",
+      "subject": {
+        "kind": "namespace",
+        "name": "export"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::type::ByteClass",
+      "subject": {
+        "kind": "type",
+        "name": "ByteClass"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::type::Comparisons",
+      "subject": {
+        "kind": "type",
+        "name": "Comparisons"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::type::Config",
+      "subject": {
+        "kind": "type",
+        "name": "Config"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Runtime and prebuild pass the lexer UTF-8 setting to the shard HIR compiler before building the anchored DFA."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::type::Graph",
+      "subject": {
+        "kind": "type",
+        "name": "Graph"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::type::GraphError",
+      "subject": {
+        "kind": "type",
+        "name": "GraphError"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal reports empty, non-universal-start, and supported disambiguation failures as exceptions. Rust collects typed graph errors and reports them as derive diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/diagnostics_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::type::State",
+      "subject": {
+        "kind": "type",
+        "name": "State"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::type::StateData",
+      "subject": {
+        "kind": "type",
+        "name": "StateData"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/graph/mod.rs::type::StateType",
+      "subject": {
+        "kind": "type",
+        "name": "StateType"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses shard DFA state IDs, byte classes, and transitions directly. Rust constructs its own indexed graph with back edges, early acceptance, pruning, and rewrites."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "plans/inventory/README.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/leaf.rs::method::Callback.span",
+      "subject": {
+        "kind": "method",
+        "name": "Callback.span"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal stores rule metadata in macro arrays and associates actions with DFA pattern IDs. Rust synthesizes Leaf values with source spans, callback ASTs, and variants."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/leaf.rs::method::Display for Leaf.fmt",
+      "subject": {
+        "kind": "method",
+        "name": "Display for Leaf.fmt"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/leaf.rs::method::Display for VariantKind.fmt",
+      "subject": {
+        "kind": "method",
+        "name": "Display for VariantKind.fmt"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/leaf.rs::method::From<InlineCallback> for Callback.from",
+      "subject": {
+        "kind": "method",
+        "name": "From<InlineCallback> for Callback.from"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/leaf.rs::method::From<PatternID> for LeafId.from",
+      "subject": {
+        "kind": "method",
+        "name": "From<PatternID> for LeafId.from"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/leaf.rs::method::Leaf.callback",
+      "subject": {
+        "kind": "method",
+        "name": "Leaf.callback"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal stores rule metadata in macro arrays and associates actions with DFA pattern IDs. Rust synthesizes Leaf values with source spans, callback ASTs, and variants."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/leaf.rs::method::Leaf.new",
+      "subject": {
+        "kind": "method",
+        "name": "Leaf.new"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal stores rule metadata in macro arrays and associates actions with DFA pattern IDs. Rust synthesizes Leaf values with source spans, callback ASTs, and variants."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/leaf.rs::method::Leaf.priority",
+      "subject": {
+        "kind": "method",
+        "name": "Leaf.priority"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Runtime infers literal byte weight or HIR complexity. Prebuild preserves generic priority overrides and resolved values, deferring only tied highest candidates to the consuming macro."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/matcher_priority_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/leaf.rs::method::Leaf.variant_kind",
+      "subject": {
+        "kind": "method",
+        "name": "Leaf.variant_kind"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal stores rule metadata in macro arrays and associates actions with DFA pattern IDs. Rust synthesizes Leaf values with source spans, callback ASTs, and variants."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/leaf.rs::type::Callback",
+      "subject": {
+        "kind": "type",
+        "name": "Callback"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal stores rule metadata in macro arrays and associates actions with DFA pattern IDs. Rust synthesizes Leaf values with source spans, callback ASTs, and variants."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/leaf.rs::type::InlineCallback",
+      "subject": {
+        "kind": "type",
+        "name": "InlineCallback"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal stores rule metadata in macro arrays and associates actions with DFA pattern IDs. Rust synthesizes Leaf values with source spans, callback ASTs, and variants."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/leaf.rs::type::Leaf",
+      "subject": {
+        "kind": "type",
+        "name": "Leaf"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal stores rule metadata in macro arrays and associates actions with DFA pattern IDs. Rust synthesizes Leaf values with source spans, callback ASTs, and variants."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/leaf.rs::type::LeafId",
+      "subject": {
+        "kind": "type",
+        "name": "LeafId"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal stores rule metadata in macro arrays and associates actions with DFA pattern IDs. Rust synthesizes Leaf values with source spans, callback ASTs, and variants."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/leaf.rs::type::VariantKind",
+      "subject": {
+        "kind": "type",
+        "name": "VariantKind"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal stores rule metadata in macro arrays and associates actions with DFA pattern IDs. Rust synthesizes Leaf values with source spans, callback ASTs, and variants."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::constant::ERROR_ATTR",
+      "subject": {
+        "kind": "constant",
+        "name": "ERROR_ATTR"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses macro AST and separate source generation. Rust consumes and removes Rust attributes before emitting a trait implementation."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::constant::LOGOS_ATTR",
+      "subject": {
+        "kind": "constant",
+        "name": "LOGOS_ATTR"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses macro AST and separate source generation. Rust consumes and removes Rust attributes before emitting a trait implementation."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::constant::REGEX_ATTR",
+      "subject": {
+        "kind": "constant",
+        "name": "REGEX_ATTR"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses macro AST and separate source generation. Rust consumes and removes Rust attributes before emitting a trait implementation."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::constant::TOKEN_ATTR",
+      "subject": {
+        "kind": "constant",
+        "name": "TOKEN_ATTR"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Both macro APIs expose literal tokens; text resembling a subpattern reference remains literal."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/advanced_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::function::generate",
+      "subject": {
+        "kind": "function",
+        "name": "generate"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses macro AST and manifest-driven generation. Strict optional metadata binds IDs to kind, pattern, encoding, declared action and subpattern definitions."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/generated_matcher.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/fixtures/generated_binding.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::function::generate_graphs",
+      "subject": {
+        "kind": "function",
+        "name": "generate_graphs"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal generates a matcher with the separate manifest command; Rust graph export is not part of the macros."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::function::greedy_dotall_check",
+      "subject": {
+        "kind": "function",
+        "name": "greedy_dotall_check"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Both macro APIs and manifests validate unbounded greedy repetitions with an explicit opt-in."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/diagnostics_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::function::is_logos_attr",
+      "subject": {
+        "kind": "function",
+        "name": "is_logos_attr"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses macro AST and separate source generation. Rust consumes and removes Rust attributes before emitting a trait implementation."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::function::strip_attributes",
+      "subject": {
+        "kind": "function",
+        "name": "strip_attributes"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses macro AST and separate source generation. Rust consumes and removes Rust attributes before emitting a trait implementation."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::function::strip_attrs_from_vec",
+      "subject": {
+        "kind": "function",
+        "name": "strip_attrs_from_vec"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses macro AST and separate source generation. Rust consumes and removes Rust attributes before emitting a trait implementation."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos_codegen.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::namespace::error",
+      "subject": {
+        "kind": "namespace",
+        "name": "error"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::namespace::generator",
+      "subject": {
+        "kind": "namespace",
+        "name": "generator"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::namespace::graph",
+      "subject": {
+        "kind": "namespace",
+        "name": "graph"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::namespace::leaf",
+      "subject": {
+        "kind": "namespace",
+        "name": "leaf"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::namespace::macros",
+      "subject": {
+        "kind": "namespace",
+        "name": "macros"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::namespace::parser",
+      "subject": {
+        "kind": "namespace",
+        "name": "parser"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::namespace::pattern",
+      "subject": {
+        "kind": "namespace",
+        "name": "pattern"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/lib.rs::namespace::util",
+      "subject": {
+        "kind": "namespace",
+        "name": "util"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/macros.rs::macro::debug",
+      "subject": {
+        "kind": "macro",
+        "name": "debug"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/parser/definition.rs::method::Definition.named_attr",
+      "subject": {
+        "kind": "method",
+        "name": "Definition.named_attr"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal consumes macro or annotation arguments and tracks explicit byte syntax, priorities, callbacks, and greedy options. Rust parses syn literal tokens and compiler spans."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/definition.rs::method::Definition.new",
+      "subject": {
+        "kind": "method",
+        "name": "Definition.new"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal consumes macro or annotation arguments and tracks explicit byte syntax, priorities, callbacks, and greedy options. Rust parses syn literal tokens and compiler spans."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/definition.rs::method::Literal.escape",
+      "subject": {
+        "kind": "method",
+        "name": "Literal.escape"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Literal metacharacters are escaped when folding Unicode. Byte regex text preserves raw bytes through hex escapes."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/ignore_case_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/binary_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/definition.rs::method::Literal.span",
+      "subject": {
+        "kind": "method",
+        "name": "Literal.span"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal consumes macro or annotation arguments and tracks explicit byte syntax, priorities, callbacks, and greedy options. Rust parses syn literal tokens and compiler spans."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/definition.rs::method::Literal.token",
+      "subject": {
+        "kind": "method",
+        "name": "Literal.token"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal consumes macro or annotation arguments and tracks explicit byte syntax, priorities, callbacks, and greedy options. Rust parses syn literal tokens and compiler spans."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/definition.rs::method::Literal.unicode",
+      "subject": {
+        "kind": "method",
+        "name": "Literal.unicode"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "The bytes override selects syntax explicitly. Omitted bytes inherits the Crystal lexer source mode for compatibility."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/binary_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/definition.rs::method::syn::parse::Parse for Literal.parse",
+      "subject": {
+        "kind": "method",
+        "name": "syn::parse::Parse for Literal.parse"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/parser/definition.rs::type::Definition",
+      "subject": {
+        "kind": "type",
+        "name": "Definition"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal consumes macro or annotation arguments and tracks explicit byte syntax, priorities, callbacks, and greedy options. Rust parses syn literal tokens and compiler spans."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/definition.rs::type::Literal",
+      "subject": {
+        "kind": "type",
+        "name": "Literal"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses String literals and the bytes option for encoding rather than Rust byte-string syntax. Manifest arrays accept raw octets."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/binary_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/error_type.rs::method::Default for ErrorType.default",
+      "subject": {
+        "kind": "method",
+        "name": "Default for ErrorType.default"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/parser/error_type.rs::method::ErrorType.named_attr",
+      "subject": {
+        "kind": "method",
+        "name": "ErrorType.named_attr"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses error_type/error and callable values, defaults to Nil, and emits typed Results. Rust uses a parsed default type and optional callback AST."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/custom_error_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/error_type.rs::method::ErrorType.new",
+      "subject": {
+        "kind": "method",
+        "name": "ErrorType.new"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses error_type/error and callable values, defaults to Nil, and emits typed Results. Rust uses a parsed default type and optional callback AST."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/custom_error_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/error_type.rs::method::ErrorType.span",
+      "subject": {
+        "kind": "method",
+        "name": "ErrorType.span"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses error_type/error and callable values, defaults to Nil, and emits typed Results. Rust uses a parsed default type and optional callback AST."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/custom_error_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/error_type.rs::type::ErrorType",
+      "subject": {
+        "kind": "type",
+        "name": "ErrorType"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses error_type/error and callable values, defaults to Nil, and emits typed Results. Rust uses a parsed default type and optional callback AST."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/custom_error_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/ignore_flags.rs::method::IgnoreFlags.parse_group",
+      "subject": {
+        "kind": "method",
+        "name": "IgnoreFlags.parse_group"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Named boolean options replace the Rust grouped attribute syntax."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/ignore_case_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/ignore_flags.rs::method::IgnoreFlags.parse_ident",
+      "subject": {
+        "kind": "method",
+        "name": "IgnoreFlags.parse_ident"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal uses named boolean arguments and retains an ASCII-only convenience flag. Rust parses case as an identifier and rejects ascii_case."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/ignore_case_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/ignore_flags.rs::type::IgnoreFlags",
+      "subject": {
+        "kind": "type",
+        "name": "IgnoreFlags"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Ignore case is available through both macros and through generated matcher manifests. Inline flags follow regex parser scope."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/ignore_case_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::method::Parser.err",
+      "subject": {
+        "kind": "method",
+        "name": "Parser.err"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal parses the define DSL and reads enum annotations through compiler macros. Rust parses nested syn attributes, tracks generic substitutions, and records spanned derive diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::method::Parser.generics",
+      "subject": {
+        "kind": "method",
+        "name": "Parser.generics"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal parses the define DSL and reads enum annotations through compiler macros. Rust parses nested syn attributes, tracks generic substitutions, and records spanned derive diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::method::Parser.get_type",
+      "subject": {
+        "kind": "method",
+        "name": "Parser.get_type"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal parses the define DSL and reads enum annotations through compiler macros. Rust parses nested syn attributes, tracks generic substitutions, and records spanned derive diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::method::Parser.parse_attr",
+      "subject": {
+        "kind": "method",
+        "name": "Parser.parse_attr"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal parses the define DSL and reads enum annotations through compiler macros. Rust parses nested syn attributes, tracks generic substitutions, and records spanned derive diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::method::Parser.parse_callback",
+      "subject": {
+        "kind": "method",
+        "name": "Parser.parse_callback"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal parses the define DSL and reads enum annotations through compiler macros. Rust parses nested syn attributes, tracks generic substitutions, and records spanned derive diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::method::Parser.parse_definition",
+      "subject": {
+        "kind": "method",
+        "name": "Parser.parse_definition"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal parses the define DSL and reads enum annotations through compiler macros. Rust parses nested syn attributes, tracks generic substitutions, and records spanned derive diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::method::Parser.parse_definition_attr",
+      "subject": {
+        "kind": "method",
+        "name": "Parser.parse_definition_attr"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal parses the define DSL and reads enum annotations through compiler macros. Rust parses nested syn attributes, tracks generic substitutions, and records spanned derive diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::method::Parser.parse_generic",
+      "subject": {
+        "kind": "method",
+        "name": "Parser.parse_generic"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal parses the define DSL and reads enum annotations through compiler macros. Rust parses nested syn attributes, tracks generic substitutions, and records spanned derive diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::method::Parser.parse_literal",
+      "subject": {
+        "kind": "method",
+        "name": "Parser.parse_literal"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal parses the define DSL and reads enum annotations through compiler macros. Rust parses nested syn attributes, tracks generic substitutions, and records spanned derive diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::method::Parser.try_parse_logos",
+      "subject": {
+        "kind": "method",
+        "name": "Parser.try_parse_logos"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal parses the define DSL and reads enum annotations through compiler macros. Rust parses nested syn attributes, tracks generic substitutions, and records spanned derive diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::namespace::definition",
+      "subject": {
+        "kind": "namespace",
+        "name": "definition"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::namespace::error_type",
+      "subject": {
+        "kind": "namespace",
+        "name": "error_type"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::namespace::ignore_flags",
+      "subject": {
+        "kind": "namespace",
+        "name": "ignore_flags"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::namespace::nested",
+      "subject": {
+        "kind": "namespace",
+        "name": "nested"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::namespace::subpattern",
+      "subject": {
+        "kind": "namespace",
+        "name": "subpattern"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::namespace::type_params",
+      "subject": {
+        "kind": "namespace",
+        "name": "type_params"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/parser/mod.rs::type::Parser",
+      "subject": {
+        "kind": "type",
+        "name": "Parser"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal parses the define DSL and reads enum annotations through compiler macros. Rust parses nested syn attributes, tracks generic substitutions, and records spanned derive diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::method::AttributeParser.collect_tail",
+      "subject": {
+        "kind": "method",
+        "name": "AttributeParser.collect_tail"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust token-stream helpers parse the syntax of nested attributes. Crystal annotations and named arguments are already parsed by the Crystal compiler."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::method::AttributeParser.new",
+      "subject": {
+        "kind": "method",
+        "name": "AttributeParser.new"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust token-stream helpers parse the syntax of nested attributes. Crystal annotations and named arguments are already parsed by the Crystal compiler."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::method::AttributeParser.next_tt",
+      "subject": {
+        "kind": "method",
+        "name": "AttributeParser.next_tt"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust token-stream helpers parse the syntax of nested attributes. Crystal annotations and named arguments are already parsed by the Crystal compiler."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::method::AttributeParser.parse_assign",
+      "subject": {
+        "kind": "method",
+        "name": "AttributeParser.parse_assign"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust token-stream helpers parse the syntax of nested attributes. Crystal annotations and named arguments are already parsed by the Crystal compiler."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::method::AttributeParser.parse_group",
+      "subject": {
+        "kind": "method",
+        "name": "AttributeParser.parse_group"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust token-stream helpers parse the syntax of nested attributes. Crystal annotations and named arguments are already parsed by the Crystal compiler."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::method::AttributeParser.parse_keyword",
+      "subject": {
+        "kind": "method",
+        "name": "AttributeParser.parse_keyword"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust token-stream helpers parse the syntax of nested attributes. Crystal annotations and named arguments are already parsed by the Crystal compiler."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::method::AttributeParser.parse_literal",
+      "subject": {
+        "kind": "method",
+        "name": "AttributeParser.parse_literal"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust token-stream helpers parse the syntax of nested attributes. Crystal annotations and named arguments are already parsed by the Crystal compiler."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::method::AttributeParser.parse_unnamed",
+      "subject": {
+        "kind": "method",
+        "name": "AttributeParser.parse_unnamed"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust token-stream helpers parse the syntax of nested attributes. Crystal annotations and named arguments are already parsed by the Crystal compiler."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::method::AttributeParser.parsed",
+      "subject": {
+        "kind": "method",
+        "name": "AttributeParser.parsed"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust token-stream helpers parse the syntax of nested attributes. Crystal annotations and named arguments are already parsed by the Crystal compiler."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::method::From<Empty> for TokenStream.from",
+      "subject": {
+        "kind": "method",
+        "name": "From<Empty> for TokenStream.from"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::method::Iterator for AttributeParser.next",
+      "subject": {
+        "kind": "method",
+        "name": "Iterator for AttributeParser.next"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::type::AttributeParser",
+      "subject": {
+        "kind": "type",
+        "name": "AttributeParser"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust token-stream helpers parse the syntax of nested attributes. Crystal annotations and named arguments are already parsed by the Crystal compiler."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::type::Empty",
+      "subject": {
+        "kind": "type",
+        "name": "Empty"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust token-stream helpers parse the syntax of nested attributes. Crystal annotations and named arguments are already parsed by the Crystal compiler."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::type::Iterator for AttributeParser.Item",
+      "subject": {
+        "kind": "type",
+        "name": "Iterator for AttributeParser.Item"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::type::Nested",
+      "subject": {
+        "kind": "type",
+        "name": "Nested"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust token-stream helpers parse the syntax of nested attributes. Crystal annotations and named arguments are already parsed by the Crystal compiler."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/nested.rs::type::NestedValue",
+      "subject": {
+        "kind": "type",
+        "name": "NestedValue"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust token-stream helpers parse the syntax of nested attributes. Crystal annotations and named arguments are already parsed by the Crystal compiler."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/subpattern.rs::method::Subpattern.new",
+      "subject": {
+        "kind": "method",
+        "name": "Subpattern.new"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Preserves escaped regex text and wraps definitions in the selected Unicode or byte scope."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/binary_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/subpattern.rs::method::Subpatterns.new",
+      "subject": {
+        "kind": "method",
+        "name": "Subpatterns.new"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Resolves definitions in order, rejects duplicate or unknown names, and validates regex syntax and UTF-8 before use."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/binary_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/subpattern.rs::method::Subpatterns.subst_subpatterns",
+      "subject": {
+        "kind": "method",
+        "name": "Subpatterns.subst_subpatterns"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Expands complete named references, preserves their grouping, and leaves ordinary token patterns literal."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/advanced_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/subpattern.rs::type::Subpattern",
+      "subject": {
+        "kind": "type",
+        "name": "Subpattern"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Both macros and manifests preserve per-definition encoding independently of the caller pattern."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/binary_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/subpattern.rs::type::Subpatterns",
+      "subject": {
+        "kind": "type",
+        "name": "Subpatterns"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Keeps a per-lexer table and resolves dependencies in declaration order."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/advanced_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/type_params.rs::function::replace_lifetime",
+      "subject": {
+        "kind": "function",
+        "name": "replace_lifetime"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust replaces explicit type parameters and lifetimes on derived enums. Crystal uses non-generic enum tags with typed payload access and GC-managed data."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/enum_payload_parity.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/result.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/type_params.rs::function::replace_lifetimes",
+      "subject": {
+        "kind": "function",
+        "name": "replace_lifetimes"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust replaces explicit type parameters and lifetimes on derived enums. Crystal uses non-generic enum tags with typed payload access and GC-managed data."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/enum_payload_parity.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/result.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/type_params.rs::function::traverse_path",
+      "subject": {
+        "kind": "function",
+        "name": "traverse_path"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust replaces explicit type parameters and lifetimes on derived enums. Crystal uses non-generic enum tags with typed payload access and GC-managed data."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/enum_payload_parity.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/result.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/type_params.rs::function::traverse_type",
+      "subject": {
+        "kind": "function",
+        "name": "traverse_type"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust replaces explicit type parameters and lifetimes on derived enums. Crystal uses non-generic enum tags with typed payload access and GC-managed data."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/enum_payload_parity.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/result.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/type_params.rs::method::TypeParams.add",
+      "subject": {
+        "kind": "method",
+        "name": "TypeParams.add"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust replaces explicit type parameters and lifetimes on derived enums. Crystal uses non-generic enum tags with typed payload access and GC-managed data."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/enum_payload_parity.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/result.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/type_params.rs::method::TypeParams.explicit_lifetime",
+      "subject": {
+        "kind": "method",
+        "name": "TypeParams.explicit_lifetime"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust replaces explicit type parameters and lifetimes on derived enums. Crystal uses non-generic enum tags with typed payload access and GC-managed data."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/enum_payload_parity.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/result.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/type_params.rs::method::TypeParams.find",
+      "subject": {
+        "kind": "method",
+        "name": "TypeParams.find"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust replaces explicit type parameters and lifetimes on derived enums. Crystal uses non-generic enum tags with typed payload access and GC-managed data."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/enum_payload_parity.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/result.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/type_params.rs::method::TypeParams.generics",
+      "subject": {
+        "kind": "method",
+        "name": "TypeParams.generics"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust replaces explicit type parameters and lifetimes on derived enums. Crystal uses non-generic enum tags with typed payload access and GC-managed data."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/enum_payload_parity.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/result.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/type_params.rs::method::TypeParams.set",
+      "subject": {
+        "kind": "method",
+        "name": "TypeParams.set"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust replaces explicit type parameters and lifetimes on derived enums. Crystal uses non-generic enum tags with typed payload access and GC-managed data."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/enum_payload_parity.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/result.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/parser/type_params.rs::type::TypeParams",
+      "subject": {
+        "kind": "type",
+        "name": "TypeParams"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust replaces explicit type parameters and lifetimes on derived enums. Crystal uses non-generic enum tags with typed payload access and GC-managed data."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "docs/enum_payload_parity.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/result.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/pattern.rs::method::Pattern.check_for_greedy_all",
+      "subject": {
+        "kind": "method",
+        "name": "Pattern.check_for_greedy_all"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "The same validation and allow_greedy opt-out are exercised by both runtime macros and the prebuilt manifest compiler."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/diagnostics_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/pattern.rs::method::Pattern.compile",
+      "subject": {
+        "kind": "method",
+        "name": "Pattern.compile"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Parses each regex with its encoding and case options. Validates HIR against lexer source mode after parsing."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/ignore_case_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/binary_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/pattern.rs::method::Pattern.compile_lit",
+      "subject": {
+        "kind": "method",
+        "name": "Pattern.compile_lit"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Builds literal HIR from raw bytes and uses byte-length priority even when folding case."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/ignore_case_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/pattern.rs::method::Pattern.complexity",
+      "subject": {
+        "kind": "method",
+        "name": "Pattern.complexity"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Counts scalars for valid UTF-8 regex literals and bytes for invalid UTF-8, preserving repetition and alternation weights."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/pattern_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/pattern.rs::method::Pattern.has_greedy_all",
+      "subject": {
+        "kind": "method",
+        "name": "Pattern.has_greedy_all"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Both backend paths use the syntax shard HIR walker for greedy repetition."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/diagnostics_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/pattern.rs::method::Pattern.hir",
+      "subject": {
+        "kind": "method",
+        "name": "Pattern.hir"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Retains the shard HIR and uses it for matching and diagnostics."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/pattern.rs::method::Pattern.priority",
+      "subject": {
+        "kind": "method",
+        "name": "Pattern.priority"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Tests inferred Unicode regex priorities and explicit priority overrides."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/matcher_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/pattern.rs::method::Pattern.source",
+      "subject": {
+        "kind": "method",
+        "name": "Pattern.source"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Retains the original source text for diagnostics and priority calculation."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/pattern.rs::method::fmt::Display for Pattern.fmt",
+      "subject": {
+        "kind": "method",
+        "name": "fmt::Display for Pattern.fmt"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/pattern.rs::type::Pattern",
+      "subject": {
+        "kind": "type",
+        "name": "Pattern"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal Pattern carries source text and the syntax shard HIR. Rust uses its own source representation and Display implementation."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/pattern.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/util.rs::function::expect_punct",
+      "subject": {
+        "kind": "function",
+        "name": "expect_punct"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust helpers manipulate quote token streams, punctuation and identifiers. Crystal expansion operates on Crystal macro AST nodes."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/util.rs::function::is_punct",
+      "subject": {
+        "kind": "function",
+        "name": "is_punct"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust helpers manipulate quote token streams, punctuation and identifiers. Crystal expansion operates on Crystal macro AST nodes."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/util.rs::interface::ToIdent",
+      "subject": {
+        "kind": "interface",
+        "name": "ToIdent"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust helpers manipulate quote token streams, punctuation and identifiers. Crystal expansion operates on Crystal macro AST nodes."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/util.rs::method::MaybeVoid.replace",
+      "subject": {
+        "kind": "method",
+        "name": "MaybeVoid.replace"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust helpers manipulate quote token streams, punctuation and identifiers. Crystal expansion operates on Crystal macro AST nodes."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/util.rs::method::MaybeVoid.take",
+      "subject": {
+        "kind": "method",
+        "name": "MaybeVoid.take"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust helpers manipulate quote token streams, punctuation and identifiers. Crystal expansion operates on Crystal macro AST nodes."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-codegen/src/util.rs::method::ToIdent for str.to_ident",
+      "subject": {
+        "kind": "method",
+        "name": "ToIdent for str.to_ident"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/util.rs::method::ToIdent.to_ident",
+      "subject": {
+        "kind": "method",
+        "name": "ToIdent.to_ident"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/util.rs::method::ToTokens for MaybeVoid.into_token_stream",
+      "subject": {
+        "kind": "method",
+        "name": "ToTokens for MaybeVoid.into_token_stream"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/util.rs::method::ToTokens for MaybeVoid.to_token_stream",
+      "subject": {
+        "kind": "method",
+        "name": "ToTokens for MaybeVoid.to_token_stream"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/util.rs::method::ToTokens for MaybeVoid.to_tokens",
+      "subject": {
+        "kind": "method",
+        "name": "ToTokens for MaybeVoid.to_tokens"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "logos-codegen/src/util.rs::type::MaybeVoid",
+      "subject": {
+        "kind": "type",
+        "name": "MaybeVoid"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Rust helpers manipulate quote token streams, punctuation and identifiers. Crystal expansion operates on Crystal macro AST nodes."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "logos-derive/src/lib.rs::function::logos",
+      "subject": {
+        "kind": "function",
+        "name": "logos"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal provides enum-level annotations and a define DSL. Fixture coverage verifies qualification and matcher errors; Rust-specific type, export and diagnostic timing options are documented."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "docs/development.md",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/diagnostics_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/codegen_priority_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/internal.rs::interface::CallbackRetVal",
+      "subject": {
+        "kind": "interface",
+        "name": "CallbackRetVal"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal macros dispatch from explicit payload and control return types without Rust trait coherence."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/callback_dispatch_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/internal.rs::interface::LexerInternal",
+      "subject": {
+        "kind": "interface",
+        "name": "LexerInternal"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "The Crystal generated matcher uses byte offsets and checked movement; Rust's internal trait is backend-specific."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/internal.rs::interface::SkipRetVal",
+      "subject": {
+        "kind": "interface",
+        "name": "SkipRetVal"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Skip rules dispatch callback results in generated code; Result(Nil, E) and Result(Skip, E) are checked in both APIs."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/callback_dispatch_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/internal.rs::method::CallbackRetVal.construct",
+      "subject": {
+        "kind": "method",
+        "name": "CallbackRetVal.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::CallbackRetVal<'a, (), L> for Filter.construct",
+      "subject": {
+        "kind": "method",
+        "name": "CallbackRetVal<'a, (), L> for Filter.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::CallbackRetVal<'a, (), L> for FilterResult.construct",
+      "subject": {
+        "kind": "method",
+        "name": "CallbackRetVal<'a, (), L> for FilterResult.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::CallbackRetVal<'a, (), L> for L.construct",
+      "subject": {
+        "kind": "method",
+        "name": "CallbackRetVal<'a, (), L> for L.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::CallbackRetVal<'a, (), L> for Result.construct#occ:v1:2df084ff08ba1516cff965b61e49109b8a2411019afadb070547b3c73c18c207",
+      "subject": {
+        "kind": "method",
+        "name": "CallbackRetVal<'a, (), L> for Result.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::CallbackRetVal<'a, (), L> for Result.construct#occ:v1:8680b8a5b5569bac80616a44f382dcb39269920a7dc25bbb8c3776b02ca67151",
+      "subject": {
+        "kind": "method",
+        "name": "CallbackRetVal<'a, (), L> for Result.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::CallbackRetVal<'a, (), L> for Skip.construct",
+      "subject": {
+        "kind": "method",
+        "name": "CallbackRetVal<'a, (), L> for Skip.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::CallbackRetVal<'a, (), L> for bool.construct",
+      "subject": {
+        "kind": "method",
+        "name": "CallbackRetVal<'a, (), L> for bool.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::CallbackRetVal<'a, T, L> for Filter.construct",
+      "subject": {
+        "kind": "method",
+        "name": "CallbackRetVal<'a, T, L> for Filter.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::CallbackRetVal<'a, T, L> for FilterResult.construct",
+      "subject": {
+        "kind": "method",
+        "name": "CallbackRetVal<'a, T, L> for FilterResult.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::CallbackRetVal<'a, T, L> for Option.construct",
+      "subject": {
+        "kind": "method",
+        "name": "CallbackRetVal<'a, T, L> for Option.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::CallbackRetVal<'a, T, L> for Result.construct",
+      "subject": {
+        "kind": "method",
+        "name": "CallbackRetVal<'a, T, L> for Result.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::CallbackRetVal<'a, T, L> for T.construct",
+      "subject": {
+        "kind": "method",
+        "name": "CallbackRetVal<'a, T, L> for T.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::From<SkipResult<'a, L>> for CallbackResult.from",
+      "subject": {
+        "kind": "method",
+        "name": "From<SkipResult<'a, L>> for CallbackResult.from"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::LexerInternal.end",
+      "subject": {
+        "kind": "method",
+        "name": "LexerInternal.end"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::LexerInternal.end_to_boundary",
+      "subject": {
+        "kind": "method",
+        "name": "LexerInternal.end_to_boundary"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::LexerInternal.offset",
+      "subject": {
+        "kind": "method",
+        "name": "LexerInternal.offset"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::LexerInternal.read",
+      "subject": {
+        "kind": "method",
+        "name": "LexerInternal.read"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::LexerInternal.trivia",
+      "subject": {
+        "kind": "method",
+        "name": "LexerInternal.trivia"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::SkipRetVal.construct",
+      "subject": {
+        "kind": "method",
+        "name": "SkipRetVal.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::SkipRetVal<'a, L> for ().construct",
+      "subject": {
+        "kind": "method",
+        "name": "SkipRetVal<'a, L> for ().construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::SkipRetVal<'a, L> for Result.construct#occ:v1:bb22ccb6508fdd57949f637a19639c3b13ff84cbbec81496f8a5ba7d7a2fa8c3",
+      "subject": {
+        "kind": "method",
+        "name": "SkipRetVal<'a, L> for Result.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::SkipRetVal<'a, L> for Result.construct#occ:v1:cd663131af5747c549fc699c74ba58190e59947e94f8b738abdbf2dcaa63b963",
+      "subject": {
+        "kind": "method",
+        "name": "SkipRetVal<'a, L> for Result.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::method::SkipRetVal<'a, L> for Skip.construct",
+      "subject": {
+        "kind": "method",
+        "name": "SkipRetVal<'a, L> for Skip.construct"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/internal.rs::type::CallbackResult",
+      "subject": {
+        "kind": "type",
+        "name": "CallbackResult"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Generated Crystal code emits a Result, skips via nil, or builds the default error at the matched span."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/callback_dispatch_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/internal.rs::type::SkipResult",
+      "subject": {
+        "kind": "type",
+        "name": "SkipResult"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Generated Crystal code handles a successful skip and typed error directly."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/callback_dispatch_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lexer.rs::method::Clone for Lexer.clone",
+      "subject": {
+        "kind": "method",
+        "name": "Clone for Lexer.clone"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::method::Clone for SpannedIter.clone",
+      "subject": {
+        "kind": "method",
+        "name": "Clone for SpannedIter.clone"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::method::Debug for Lexer.fmt",
+      "subject": {
+        "kind": "method",
+        "name": "Debug for Lexer.fmt"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::method::Deref for SpannedIter.deref",
+      "subject": {
+        "kind": "method",
+        "name": "Deref for SpannedIter.deref"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::method::DerefMut for SpannedIter.deref_mut",
+      "subject": {
+        "kind": "method",
+        "name": "DerefMut for SpannedIter.deref_mut"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::method::Iterator for Lexer.next",
+      "subject": {
+        "kind": "method",
+        "name": "Iterator for Lexer.next"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::method::Iterator for SpannedIter.next",
+      "subject": {
+        "kind": "method",
+        "name": "Iterator for SpannedIter.next"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::method::Lexer.bump",
+      "subject": {
+        "kind": "method",
+        "name": "Lexer.bump"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Checks byte bounds and UTF-8 boundaries before committing cursor changes; uses signed offsets and leaves the span intact on failure. Coverage includes every continuation offset in 2–4 byte scalars, binary offsets, signed extremes and invalid replacement widths at a nonzero token start."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/navigation_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/lexer_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/generated_matcher_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lexer.rs::method::Lexer.morph",
+      "subject": {
+        "kind": "method",
+        "name": "Lexer.morph"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Keeps source and span and selects the destination error type. Crystal uses a block for extras conversion and retains the originating lexer reference. The destination starts with independent runtime verification scratch."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/navigation_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/lexer_modes_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/runtime_prefix_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lexer.rs::method::Lexer.new",
+      "subject": {
+        "kind": "method",
+        "name": "Lexer.new"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Constructs at offset zero with default extras."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/lexer_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lexer.rs::method::Lexer.range",
+      "subject": {
+        "kind": "method",
+        "name": "Lexer.range"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal exposes span; Rust range is a deprecated alias."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lexer.rs::method::Lexer.remainder",
+      "subject": {
+        "kind": "method",
+        "name": "Lexer.remainder"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Slices from the matched end through source EOF, including across morph and a spanned clone. Runtime DFA matching borrows the suffix from the same cursor for String and binary inputs."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/navigation_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/lexer_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lexer.rs::method::Lexer.slice",
+      "subject": {
+        "kind": "method",
+        "name": "Lexer.slice"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Returns the current matched span as a source slice, including error matches."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/navigation_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lexer.rs::method::Lexer.source",
+      "subject": {
+        "kind": "method",
+        "name": "Lexer.source"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Retains the original source across clone, ordinary iteration and mode changes."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/navigation_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lexer.rs::method::Lexer.span",
+      "subject": {
+        "kind": "method",
+        "name": "Lexer.span"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Returns the half-open byte range of the current token, including errors."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/navigation_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/simple_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lexer.rs::method::Lexer.spanned",
+      "subject": {
+        "kind": "method",
+        "name": "Lexer.spanned"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Pairs each result with its byte span. Wrapping a Crystal lexer aliases its state; Rust moves the lexer into the iterator."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/navigation_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/simple_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lexer.rs::method::Lexer.with_extras",
+      "subject": {
+        "kind": "method",
+        "name": "Lexer.with_extras"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Constructs with the supplied extras without copying them."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/navigation_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/ergonomics_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lexer.rs::method::LexerInternal<'source> for Lexer.end",
+      "subject": {
+        "kind": "method",
+        "name": "LexerInternal<'source> for Lexer.end"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::method::LexerInternal<'source> for Lexer.end_to_boundary",
+      "subject": {
+        "kind": "method",
+        "name": "LexerInternal<'source> for Lexer.end_to_boundary"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::method::LexerInternal<'source> for Lexer.offset",
+      "subject": {
+        "kind": "method",
+        "name": "LexerInternal<'source> for Lexer.offset"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::method::LexerInternal<'source> for Lexer.read",
+      "subject": {
+        "kind": "method",
+        "name": "LexerInternal<'source> for Lexer.read"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::method::LexerInternal<'source> for Lexer.trivia",
+      "subject": {
+        "kind": "method",
+        "name": "LexerInternal<'source> for Lexer.trivia"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::type::Deref for SpannedIter.Target",
+      "subject": {
+        "kind": "type",
+        "name": "Deref for SpannedIter.Target"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::type::Iterator for Lexer.Item",
+      "subject": {
+        "kind": "type",
+        "name": "Iterator for Lexer.Item"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::type::Iterator for SpannedIter.Item",
+      "subject": {
+        "kind": "type",
+        "name": "Iterator for SpannedIter.Item"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::type::Lexer",
+      "subject": {
+        "kind": "type",
+        "name": "Lexer"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Tracks original source, extras, and half-open byte ranges."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/navigation_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lexer.rs::type::LexerInternal<'source> for Lexer.Token",
+      "subject": {
+        "kind": "type",
+        "name": "LexerInternal<'source> for Lexer.Token"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::type::Span",
+      "subject": {
+        "kind": "type",
+        "name": "Span"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lexer.rs::type::SpannedIter",
+      "subject": {
+        "kind": "type",
+        "name": "SpannedIter"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Pairs results and byte spans with independent cloning."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/navigation_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lib.rs::function::skip",
+      "subject": {
+        "kind": "function",
+        "name": "skip"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Callable with any Lexer instantiation. Both macro APIs skip the matched token."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/callback_dispatch_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lib.rs::interface::Logos",
+      "subject": {
+        "kind": "interface",
+        "name": "Logos"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal generates lexer constructors and a lex method through macros. Rust uses the Logos trait and associated source, extras and error types."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/define_macro.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/macros.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lib.rs::macro::test_readme.external_doc_test",
+      "subject": {
+        "kind": "macro",
+        "name": "test_readme.external_doc_test"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lib.rs::method::Logos.lex",
+      "subject": {
+        "kind": "method",
+        "name": "Logos.lex"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lib.rs::method::Logos.lexer",
+      "subject": {
+        "kind": "method",
+        "name": "Logos.lexer"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lib.rs::method::Logos.lexer_with_extras",
+      "subject": {
+        "kind": "method",
+        "name": "Logos.lexer_with_extras"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lib.rs::namespace::internal",
+      "subject": {
+        "kind": "namespace",
+        "name": "internal"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lib.rs::namespace::lexer",
+      "subject": {
+        "kind": "namespace",
+        "name": "lexer"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lib.rs::namespace::source",
+      "subject": {
+        "kind": "namespace",
+        "name": "source"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lib.rs::namespace::test_readme",
+      "subject": {
+        "kind": "namespace",
+        "name": "test_readme"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/lib.rs::type::Filter",
+      "subject": {
+        "kind": "type",
+        "name": "Filter"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal represents the Rust enum with Emit(T) and Skip structs."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/result.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/callback_dispatch_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lib.rs::type::FilterResult",
+      "subject": {
+        "kind": "type",
+        "name": "FilterResult"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal represents the Rust enum with Emit(T), Skip and Error(E) structs."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/result.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/callback_dispatch_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/lib.rs::type::Skip",
+      "subject": {
+        "kind": "type",
+        "name": "Skip"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Skip marks matched input as trivia in both macro APIs."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/result.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/callback_dispatch_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/source.rs::constant::Chunk.SIZE",
+      "subject": {
+        "kind": "constant",
+        "name": "Chunk.SIZE"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::constant::Chunk<'source> for &'source [u8; N].SIZE",
+      "subject": {
+        "kind": "constant",
+        "name": "Chunk<'source> for &'source [u8; N].SIZE"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::constant::Chunk<'source> for u8.SIZE",
+      "subject": {
+        "kind": "constant",
+        "name": "Chunk<'source> for u8.SIZE"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::interface::Chunk",
+      "subject": {
+        "kind": "interface",
+        "name": "Chunk"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "Crystal reads UInt8 and bounded Bytes directly; Rust's fixed-size Chunk conversions and SIZE are internal to Rust."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/source.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/source_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/source.rs::interface::Source",
+      "subject": {
+        "kind": "interface",
+        "name": "Source"
+      },
+      "decision": {
+        "recorded_status": "ported",
+        "notes": "String and Bytes implement lengths, checked reads and source boundaries. Generated Crystal constructors choose String or Bytes, while Rust permits an arbitrary associated Source."
+      },
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/logos/source.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/logos/lexer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "spec/logos/source_spec.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/source.rs::method::Chunk.from_ptr",
+      "subject": {
+        "kind": "method",
+        "name": "Chunk.from_ptr"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Chunk.from_slice",
+      "subject": {
+        "kind": "method",
+        "name": "Chunk.from_slice"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Chunk<'source> for &'source [u8; N].from_ptr",
+      "subject": {
+        "kind": "method",
+        "name": "Chunk<'source> for &'source [u8; N].from_ptr"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Chunk<'source> for &'source [u8; N].from_slice",
+      "subject": {
+        "kind": "method",
+        "name": "Chunk<'source> for &'source [u8; N].from_slice"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Chunk<'source> for u8.from_ptr",
+      "subject": {
+        "kind": "method",
+        "name": "Chunk<'source> for u8.from_ptr"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Chunk<'source> for u8.from_slice",
+      "subject": {
+        "kind": "method",
+        "name": "Chunk<'source> for u8.from_slice"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for T.find_boundary",
+      "subject": {
+        "kind": "method",
+        "name": "Source for T.find_boundary"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for T.is_boundary",
+      "subject": {
+        "kind": "method",
+        "name": "Source for T.is_boundary"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for T.len",
+      "subject": {
+        "kind": "method",
+        "name": "Source for T.len"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for T.read",
+      "subject": {
+        "kind": "method",
+        "name": "Source for T.read"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for T.slice",
+      "subject": {
+        "kind": "method",
+        "name": "Source for T.slice"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for T.slice_unchecked",
+      "subject": {
+        "kind": "method",
+        "name": "Source for T.slice_unchecked"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for [u8].is_boundary",
+      "subject": {
+        "kind": "method",
+        "name": "Source for [u8].is_boundary"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for [u8].len",
+      "subject": {
+        "kind": "method",
+        "name": "Source for [u8].len"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for [u8].read",
+      "subject": {
+        "kind": "method",
+        "name": "Source for [u8].read"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for [u8].slice",
+      "subject": {
+        "kind": "method",
+        "name": "Source for [u8].slice"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for [u8].slice_unchecked",
+      "subject": {
+        "kind": "method",
+        "name": "Source for [u8].slice_unchecked"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for str.find_boundary",
+      "subject": {
+        "kind": "method",
+        "name": "Source for str.find_boundary"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for str.is_boundary",
+      "subject": {
+        "kind": "method",
+        "name": "Source for str.is_boundary"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for str.len",
+      "subject": {
+        "kind": "method",
+        "name": "Source for str.len"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for str.read",
+      "subject": {
+        "kind": "method",
+        "name": "Source for str.read"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for str.slice",
+      "subject": {
+        "kind": "method",
+        "name": "Source for str.slice"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source for str.slice_unchecked",
+      "subject": {
+        "kind": "method",
+        "name": "Source for str.slice_unchecked"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source.find_boundary",
+      "subject": {
+        "kind": "method",
+        "name": "Source.find_boundary"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source.is_boundary",
+      "subject": {
+        "kind": "method",
+        "name": "Source.is_boundary"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source.len",
+      "subject": {
+        "kind": "method",
+        "name": "Source.len"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source.read",
+      "subject": {
+        "kind": "method",
+        "name": "Source.read"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source.slice",
+      "subject": {
+        "kind": "method",
+        "name": "Source.slice"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::method::Source.slice_unchecked",
+      "subject": {
+        "kind": "method",
+        "name": "Source.slice_unchecked"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::type::Source for T.Slice",
+      "subject": {
+        "kind": "type",
+        "name": "Source for T.Slice"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::type::Source for [u8].Slice",
+      "subject": {
+        "kind": "type",
+        "name": "Source for [u8].Slice"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/source.rs::type::Source for str.Slice",
+      "subject": {
+        "kind": "type",
+        "name": "Source for str.Slice"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    }
+  ]
+}
